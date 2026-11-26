@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup record de configuracion - SJ Feria Itinerante</title><style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Open Sans",Helvetica,Arial,sans-serif;font-size:13px;color:#262626;background:#fff}
+.top{display:flex;align-items:center;gap:18px;padding:6px 20px;height:46px}
+.logo{line-height:1;color:#1a1a1a;font-size:17px;font-weight:600}.logo small{display:block;font-size:8px;letter-spacing:1.5px;font-weight:400}
+.sj{background:#e2231a;color:#fff;font-weight:800;font-size:9px;padding:9px 5px;letter-spacing:.3px}
+.search{margin-left:190px;width:462px;border:1px solid #999;padding:5px 8px;color:#999;font-size:12px;display:flex;justify-content:space-between}
+.user{margin-left:auto;font-size:12px;font-weight:600;text-align:left;color:#333;line-height:1.25}.user small{display:block;font-weight:400;font-size:10px;color:#555}
+.nav{background:#607799;color:#fff;display:flex;align-items:center;gap:20px;padding:0 20px;height:34px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden}
+.nav .on{background:#34496b;align-self:stretch;display:flex;align-items:center;margin:0 -10px;padding:0 10px}
+main{padding:14px 17px 50px;position:relative}
+.h1row{display:flex;align-items:center;justify-content:space-between;margin:6px 0 10px}
+h1{font-size:22px;font-weight:700;color:#4d5f79;margin:0}
+.btns{display:flex;gap:11px;align-items:center;margin-bottom:18px;font-size:13px;font-weight:600;color:#303030}
+.b{background:#e4e4e4;border:1px solid #b2b2b2;border-radius:3px;padding:4px 8px;font-size:13px;font-weight:600;color:#303030;height:28px;display:inline-flex;align-items:center}
+.b.p{background:#006aff;border-color:#006aff;color:#fff}
+.sep{width:1px;height:22px;background:#ccc}
+.grp{background:#dfe4eb;color:#24385b;font-weight:700;font-size:13px;padding:5px 10px;margin:12px 0 10px}
+.grp::before{content:"\2304";display:inline-block;margin-right:8px;font-weight:700;transform:translateY(-3px)}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px;align-items:start}
+.col{display:flex;flex-direction:column;gap:8px;padding:0 6px}
+.f{padding:3px 5px;border:2px solid transparent;margin:-2px -5px}
+.l{font-size:12px;color:#6f6f6f;text-transform:uppercase;line-height:1.35}
+.req{color:#e6a700;margin-left:3px}
+.v{font-size:13px;color:#262626;line-height:1.35;min-height:17px}
+.v a{color:#255599;text-decoration:none}
+.v .ms{display:block;text-decoration:underline;color:#262626}
+.inp{border:1px solid #ccc;height:25px;padding:3px;width:236px;max-width:100%;font-size:13px;background:#fff;white-space:nowrap;overflow:hidden}
+.ck{display:inline-block;width:13px;height:13px;border:1px solid #a6a6a6;margin-right:6px;vertical-align:-2px;text-align:center;font-size:11px;line-height:12px;color:#333}
+.tabbar{background:#607799;color:#fff;display:flex;gap:22px;padding:7px 12px;font-size:14px;margin-top:16px;min-height:33px;flex-wrap:wrap}
+.tabbar b{font-weight:700;text-decoration:underline}
+.sub{border:1px solid #dfe4eb;border-top:0;padding:10px 8px 14px}
+.subtabs{background:#eef1f5;margin:-10px -8px 10px;padding:6px 10px;font-size:13px;display:flex;gap:16px}
+table.list{border-collapse:collapse;width:100%;font-size:13px}
+table.list th{background:#e5e5e5;color:#666;font-size:11px;font-weight:400;text-transform:uppercase;text-align:left;padding:5px 8px;white-space:nowrap}
+table.list td{padding:6px 8px;border-bottom:1px solid #eee;white-space:nowrap}
+.num{text-align:right}
+.tag{font-size:9px;font-weight:700;color:#fff;border-radius:3px;padding:1px 4px;margin-left:4px;text-transform:none;white-space:nowrap}
+.leg{float:right;margin:0 0 12px 16px;background:#fff;border:2px solid #333;padding:7px 12px;font-size:13px;line-height:1.75}
+.btns+.cols,.btns+.grp{clear:both}
+.leg .tag{margin:0 4px 0 0;padding:1px 6px;font-size:10px}
+.resumen{width:252px;background:#f0f0f0}
+.resumen h3{margin:0;background:#607799;color:#fff;font-size:13px;padding:5px 8px}
+.resumen div{display:flex;justify-content:space-between;padding:5px 6px;font-size:12px;border:2px solid transparent}
+.resumen .tot{border-top-color:#999}
+.pend{color:#b26a00 !important}
+.note{font-size:12px;color:#555;margin-top:10px;white-space:normal}
+h2{font-size:16px;color:#4d5f79;margin:34px 0 6px}
+@media(max-width:900px){.cols{grid-template-columns:1fr}.leg{float:none;margin:0 0 12px}.search{margin-left:0;width:auto;flex:1}}
+.est{background:#dbeafe;border-color:#1565c0}.est .tag,.tag.est{background:#1565c0}.cli{background:#d9f0ee;border-color:#00796b}.cli .tag,.tag.cli{background:#00796b}.amb{background:#ebe5f7;border-color:#5e35b1}.amb .tag,.tag.amb{background:#5e35b1}.app{background:#fff3d6;border-color:#b26a00}.app .tag,.tag.app{background:#b26a00}</style></head><body>
+<div class="top"><div class="logo"><small>ORACLE</small>NetSuite</div><div class="sj">SAN JORGE</div>
+<div class="search"><span>Buscar</span><span>&#128269;</span></div>
+<div class="user">E-100036 Jorge E La Chira Gutiérrez<small>PANADERIA SAN JORGE S.A. - Administrador</small></div></div>
+<div class="nav"><span>&#9733;</span><span>Actividades</span><span>Fabricación avanzada</span><span>Pagos</span><span>Transacciones</span><span class="on">Lists</span><span>Reports</span><span>Análisis</span><span>Personalización</span><span>Documentos</span><span>Configuración</span><span>Comercio</span><span>Activos fijos</span><span>SuiteQL</span></div>
+<main><div class="leg"><b>Para qué se usa cada campo</b><br>
+<span class="tag est">ESTIMATE</span>Va al estimate<br>
+<span class="tag cli">CLIENTE</span>Va al cliente nuevo<br>
+<span class="tag amb">AMBOS</span>Va al estimate y al cliente<br>
+<span class="tag app">APP</span>Lo usa la app, no se guarda<br>
+<span class="pend">Texto naranja = por confirmar</span></div>
+<div class="h1row"><h1>SJ Feria Itinerante</h1></div>
+<div class="btns"><span class="b p">Editar</span><span class="b">Atrás</span><span class="sep"></span><span>&#128424;</span><span>Acciones</span></div>
+<div class="cols">
+<div class="col"><div class="f app"><div class="l">Nombre<span class="tag">APP</span></div><div class="v">Feria SJ 2026</div></div><div class="f "><div class="l">Propietario</div><div class="v">E-100036 Jorge E La Chira Gutiérrez</div></div><div class="f "><div class="l">Fecha de creación</div><div class="v">26/11/2026 6:20 PM</div></div><div class="f "><div class="l">Última modificación &nbsp; por</div><div class="v">26/11/2026 6:20 PM &nbsp; E-100036</div></div><div class="f app"><div class="v"><span class="ck"></span><span class="l" style="display:inline">Inactivo</span><span class="tag">APP</span></div></div><div class="f app"><div class="l">Vigencia desde<span class="tag">APP</span></div><div class="v"><span class="pend">por definir</span></div></div><div class="f app"><div class="l">Vigencia hasta<span class="tag">APP</span></div><div class="v"><span class="pend">por definir</span></div></div></div><div class="col"><div class="f est"><div class="l">Almacén de salida<span class="tag">ESTIMATE</span></div><div class="v"><a>LIMA : ADM - LAVICTORIA</a></div></div><div class="f est"><div class="l">Departamento<span class="tag">ESTIMATE</span></div><div class="v"><a class="pend">Comercial : Institucional</a></div></div><div class="f est"><div class="l">Vigencia de la cotización (días)<span class="tag">ESTIMATE</span></div><div class="v">7</div></div><div class="f amb"><div class="l">Lista de precios<span class="tag">AMBOS</span></div><div class="v"><a>Itinerante</a></div></div><div class="f amb"><div class="l">Términos<span class="tag">AMBOS</span></div><div class="v"><a>CONTADO</a></div></div><div class="f amb"><div class="l">Vendedor asignado<span class="tag">AMBOS</span></div><div class="v"><a>E-1619 DANIELA VALERIA SAENZ PERALTA</a></div></div><div class="f cli"><div class="l">Categoría del cliente nuevo<span class="tag">CLIENTE</span></div><div class="v"><a class="pend">INSTITUCIONALES</a></div></div><div class="f cli"><div class="l">Cuenta por cobrar<span class="tag">CLIENTE</span></div><div class="v"><a>1213101 FACT. BVE Y OTR. COMPR. POR COBRAR MN - LIMA - L7</a></div></div><div class="f cli"><div class="l">Zona de venta por defecto<span class="tag">CLIENTE</span></div><div class="v"><a>CASCO URBANO</a></div></div></div><div class="col"><div class="f app"><div class="l">Artículos<span class="tag">APP</span></div><div class="v"><span class="ms">0105016 PANETON EN CAJA-CAJA 900 GR X 6 UNID. SAN JORGE</span><span class="ms">0105008 PANETON EN BOLSA-CAJA X 6 X 900 GR SAN JORGE</span><span class="ms">0105080 PANETON CASITA X  6  X 900 GR SAN JORGE</span><span class="ms">0105099 PANETON CASITA POESSIA X 6 X 900 GR SAN JORGE</span><span class="ms">0105111 GRAN PANETON COLECCION PRIVADA SJ 3 CJ X 1.5 KG</span><span class="ms">0101367 GALL. NAVIDEÑA SJ 25 PQ X 40 g</span><span class="ms">0101361 GALLETA NAVIDEÑA X 8 BLS X 200GR C/U - SAN JORGE</span><span class="ms">0101366 GALL. NAVIDEÑA SJ 12 DP X 1 BLS X 200 G</span></div></div><div class="f app"><div class="l">Usuarios de tablet<span class="tag">APP</span></div><div class="v"><span class="ms">E-1619 DANIELA VALERIA SAENZ PERALTA</span></div></div><div class="f app"><div class="v"><span class="ck"></span><span class="l" style="display:inline">Correo obligatorio</span><span class="tag">APP</span></div></div><div class="f app"><div class="v"><span class="ck">&#10003;</span><span class="l" style="display:inline">Bloquear RUC no activo o no habido</span><span class="tag">APP</span></div></div></div></div>
+<div class="tabbar"><b>Notas</b><span>Flujo de trabajo</span></div>
+<div class="sub"><div class="subtabs"><b>Notas del usuario</b><span>Notas del sistema &bull;</span></div>
+<table class="list"><tr><th>Editar</th><th>Fecha</th><th>Autor</th><th>Título</th><th>Nota</th><th>Tipo</th></tr><tr><td colspan="6">No hay registros para mostrar.</td></tr></table></div>
+<div class="btns" style="margin-top:14px"><span class="b p">Editar</span><span class="b">Atrás</span><span class="sep"></span><span>&#128424;</span><span>Acciones</span></div>
+
+<h2>Lo que queda fijo en el código (no está en este record)</h2>
+<table class="list">
+<tr><th>Dónde</th><th>Campo</th><th>Valor fijo</th></tr>
+<tr><td>Estimate</td><td>Subsidiaria</td><td>PANADERIA SAN JORGE S.A.</td></tr>
+<tr><td>Estimate</td><td>Nota (memo)</td><td>Creado desde App Venta Itinerante</td></tr>
+<tr><td>Estimate (líneas)</td><td>Código de impuesto</td><td>IGV_PE:S-PE (18 %)</td></tr>
+<tr><td>Cliente nuevo</td><td>Subsidiaria</td><td>PANADERIA SAN JORGE S.A.</td></tr>
+<tr><td>Cliente nuevo</td><td>Estado</td><td>Cliente-Cerrada concretada</td></tr>
+<tr><td>Cliente nuevo</td><td>Moneda</td><td>Soles</td></tr>
+<tr><td>Cliente nuevo</td><td>País</td><td>Perú</td></tr>
+<tr><td>Cliente nuevo</td><td>Método de pago</td><td>Depósito en cuenta</td></tr>
+<tr><td>Cliente nuevo</td><td>Documentos electrónicos</td><td>PE Facturación Electrónica</td></tr>
+<tr><td>Cliente nuevo</td><td>SJ - Tipo de registro de cliente</td><td class="pend">Nuevo (por confirmar)</td></tr>
+<tr><td>Cliente nuevo</td><td>PE Generación automática</td><td>Desmarcado</td></tr>
+<tr><td>Cliente nuevo</td><td>Tipo de persona y tipo de documento</td><td>Regla: RUC 20 = Jurídico; RUC 10 y DNI = Natural</td></tr>
+<tr><td>Script</td><td>Token de apiperu.dev</td><td>Parámetro del script (ni record ni código)</td></tr>
+</table>
+</main></body></html>
