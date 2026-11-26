@@ -22,6 +22,8 @@ lectura) y se definió con Ernesto qué se hace.
 - Mockups en `docs/diseno/`: `mockup-record-configuracion.html` (la ficha de
   la feria) y `mockup-estimacion.html` (de dónde sale cada campo de la
   estimación).
+- Mockup `mockup-cliente.html`: de dónde sale cada campo del cliente nuevo,
+  hecho sobre el formulario de cliente de Producción.
 
 ### Decidido
 

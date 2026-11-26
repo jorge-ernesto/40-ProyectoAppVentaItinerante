@@ -51,6 +51,9 @@ Está campo por campo en los mockups:
   qué se usa cada campo. Abajo, lo que queda fijo en el código.
 - `docs/diseno/mockup-estimacion.html`: la estimación, con cada campo marcado
   como FICHA, FIJO, TABLET o NETSUITE.
+- `docs/diseno/mockup-cliente.html`: el cliente nuevo, con cada campo marcado
+  con las mismas cuatro marcas. Lo que trae apiperu.dev cuenta como TABLET y
+  lo que sale del RUC o del DNI, como NETSUITE.
 
 La lista completa, con los IDs, está en `plan.md`.
 
