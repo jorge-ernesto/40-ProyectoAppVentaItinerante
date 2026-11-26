@@ -1,0 +1,10 @@
+---- Notas ----
+
+---- Proyecto ----
+
+- Proyecto Venta Itinerante
+
+---- Registros de ejemplo en NetSuite (Sandbox) ----
+
+1. Estimacion
+    https://6460294-sb1.app.netsuite.com/app/accounting/transactions/estimate.nl?id=5701315&whence=&cmid=1795629937553_14579

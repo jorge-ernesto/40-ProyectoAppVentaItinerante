@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo venta itinerante</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: un mock-up de producto para revisar con Ventas y el desarrollador
+   IDEA la tablet que la vendedora sostiene en la feria, con la app ya en uso
+   PICTURE la tablet a todo el ancho, interactiva: inicio, cliente, cotización, envío y configuración
+   COLOUR fondo de mostrador cálido, tinto San Jorge #8C1D2C para acciones, verde #1E7B4F para envío y estados OK
+   TYPE Space Grotesk para títulos + Inter para la interfaz
+   LAYOUT título breve y pestañas arriba, tablet escalada al ancho; en teléfono la tablet se reduce sin scroll lateral */
+:root{color-scheme:light dark;--bg:light-dark(#EDE8E0,#16110F);--ink:light-dark(#1D1B19,#F2EDE6);--muted:light-dark(#5F5A53,#B9B0A5);--tab:light-dark(#FFFFFF,#241C18);--tabline:light-dark(#D9D1C5,#3A2F29);--accent:light-dark(#8C1D2C,#E7909B)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Inter',system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.top{padding-bottom:16px;display:flex;flex-wrap:wrap;gap:16px 32px;align-items:flex-end;justify-content:space-between;max-width:1360px;margin:0 auto}
+.top h1{margin:0;font:600 clamp(28px,3.4vw,40px)/1.05 'Space Grotesk',sans-serif;letter-spacing:-.02em;text-wrap:balance}
+.top p{margin:6px 0 0;color:var(--muted);max-width:62ch}
+.tabs{display:flex;gap:6px;padding:4px;border-radius:14px;background:var(--tab);border:1px solid var(--tabline)}
+.tabs button{min-height:44px;padding:0 16px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:600 15px 'Inter',sans-serif;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--accent);color:light-dark(#FFFFFF,#1D1B19)}
+.tabs button:focus-visible,.app button:focus-visible,.app input:focus-visible,.app select:focus-visible{outline:3px solid #2F6FB3;outline-offset:2px}
+.stagewrap{padding-top:0;max-width:1360px;margin:0 auto}
+.device{background:#1D1B19;border-radius:clamp(14px,2.6vw,36px);padding:clamp(6px,1.1vw,14px);box-shadow:0 1px 0 #3a332e inset}
+.viewport{position:relative;width:100%;overflow:hidden;border-radius:clamp(8px,1.6vw,22px);background:#F4F1EC}
+.stage{position:absolute;left:0;top:0;width:1280px;height:800px;transform-origin:0 0}
+.note{margin:14px 0 0;font-size:14px;color:var(--muted)}
+/* App: paleta fija de la tablet */
+.app{--g:#F4F1EC;--w:#FFFFFF;--i:#1D1B19;--m:#5F5A53;--l:#E2DCD3;--l2:#EFEAE2;--f:#CFC7BB;--r:#8C1D2C;--rt:#F6E8EA;--v:#1E7B4F;--vt:#E6F3EC;--vd:#155C3A;--e:#B42318;width:1280px;height:800px;background:var(--g);color:var(--i);font:15px/1.4 'Inter',system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+.app[hidden],.app [hidden]{display:none!important}
+.app h2,.app h3{margin:0}
+.bar{height:72px;flex:none;padding:0 32px;background:var(--w);border-bottom:1px solid var(--l);display:flex;align-items:center;gap:24px}
+.brand{display:flex;align-items:center;gap:12px;flex:0 0 300px}
+.logo{width:40px;height:40px;border-radius:10px;background:var(--r);color:#fff;display:grid;place-items:center;font:700 16px 'Space Grotesk',sans-serif}
+.brand b{display:block;font:600 19px 'Space Grotesk',sans-serif}
+.brand small,.who small{font-size:12px;color:var(--m)}
+.steps{flex:1;display:flex;justify-content:center;align-items:center;gap:12px;list-style:none;margin:0;padding:0}
+.steps li{display:flex;align-items:center;gap:10px;color:var(--m);font-weight:500}
+.steps li+li::before{content:"";width:48px;height:2px;background:#D9D1C5;margin-right:2px}
+.dot{width:30px;height:30px;border-radius:50%;border:2px solid var(--f);background:var(--w);display:grid;place-items:center;font-size:14px;font-weight:700;color:var(--m)}
+.steps li.on{color:var(--i);font-weight:600}
+.steps li.on .dot{background:var(--r);border-color:var(--r);color:#fff}
+.steps li.past .dot{background:var(--v);border-color:var(--v);color:#fff}
+.who{flex:0 0 300px;display:flex;justify-content:flex-end;align-items:center;gap:12px;text-align:right}
+.who b{display:block;font-size:14px}
+.ava{width:40px;height:40px;border-radius:50%;background:var(--rt);color:var(--r);display:grid;place-items:center;font-weight:700;font-size:14px}
+.body{flex:1;min-height:0;padding:28px 32px;display:flex}
+.scr{display:flex;gap:24px;width:100%}
+.card{background:var(--w);border:1px solid var(--l);border-radius:16px;padding:28px;display:flex;flex-direction:column;gap:14px}
+.ttl{margin:0;font:600 28px/1.15 'Space Grotesk',sans-serif}
+.sub{margin:0;color:var(--m)}
+.disp{height:72px;border:2px solid var(--f);border-radius:12px;display:flex;align-items:center;padding:0 20px;font-size:34px;font-weight:600;letter-spacing:3px;font-variant-numeric:tabular-nums}
+.disp.empty{color:#8A847B;letter-spacing:1px}
+.disp.full{border-color:var(--v)}
+.disp.bad{border-color:var(--e)}
+.hintrow{display:flex;justify-content:space-between;min-height:20px;font-size:14px;color:var(--m)}
+.err{color:var(--e);font-weight:600;font-size:14px}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pad button{height:66px;border-radius:12px;border:1px solid #D9D1C5;background:var(--w);color:var(--i);font:600 26px 'Inter',sans-serif;cursor:pointer}
+.pad button.alt{background:var(--g);font-size:18px}
+.pad button.go{background:var(--r);border-color:var(--r);color:#fff;font-size:18px}
+.demo{text-align:left;min-height:64px;padding:12px 16px;border-radius:12px;border:1px solid #D9D1C5;background:var(--w);font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:2px;color:var(--i)}
+.demo b{font-size:15px}
+.demo span{font-size:13px;color:var(--m)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--l2);font-size:14px}
+.pill{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;font-size:14px;font-weight:600;background:var(--vt);color:var(--vd)}
+.pill.info{background:#EEF2F8;color:#24476E}
+.pill.warn{background:#FDF0DC;color:#7A4A00;font-size:12px;padding:3px 8px}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px}
+.facts div,.addr{display:flex;flex-direction:column;gap:4px}
+.facts span,.addr span,.lab{font-size:13px;color:var(--m)}
+.facts b{font-size:17px}
+.addr{padding-top:16px;border-top:1px solid var(--l2)}
+.addr b{font-weight:400;font-size:16px}
+label.f{font-size:14px;font-weight:600}
+.app input[type=tel],.app input[type=email],.app input[type=text],.app input[type=date],.app select{height:56px;border:1px solid var(--f);border-radius:12px;padding:0 16px;font:18px 'Inter',sans-serif;background:var(--w);color:var(--i);width:100%}
+.consent{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:12px;background:#F7F4EF;font-size:14px;line-height:1.45;cursor:pointer}
+.consent input{width:24px;height:24px;margin:0;flex:none;accent-color:var(--r)}
+.grow{flex:1}
+.btns{display:flex;gap:12px}
+.b1,.b2{height:56px;border-radius:12px;font:600 16px 'Inter',sans-serif;cursor:pointer;padding:0 20px}
+.b1{border:1px solid var(--f);background:var(--w);color:var(--i)}
+.b2{border:0;background:var(--r);color:#fff;font-size:17px}
+.b2.off{background:var(--l);color:var(--m)}
+.bw{border:0;background:var(--v);color:#fff;height:52px;padding:0 20px;border-radius:12px;font:600 16px 'Inter',sans-serif;cursor:pointer;display:flex;align-items:center;gap:8px;flex:none}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.prod{background:var(--w);border:2px solid #EAE4DB;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.prod.sel{border-color:var(--r)}
+.ph{height:88px;border-radius:10px;background:#F3E9DA;color:#7A5B33;display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px}
+.prod h3{font-size:15px;line-height:1.3;min-height:40px}
+.prod small{font-size:12px;color:var(--m)}
+.pq{display:flex;justify-content:space-between;align-items:center}
+.pq strong{font-size:19px;white-space:nowrap}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{width:44px;height:44px;border-radius:10px;border:1px solid var(--f);background:var(--w);color:var(--i);font:600 22px 'Inter',sans-serif;cursor:pointer}
+.qty button.plus{border:0;background:var(--r);color:#fff}
+.qty output{width:30px;text-align:center;font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+.aside{flex:0 0 380px;padding:22px;gap:10px}
+.ln{display:flex;justify-content:space-between;gap:12px;font-size:14px}
+.ln span:last-child{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tot{display:flex;justify-content:space-between;font-size:14px;color:var(--m)}
+.tot.big{color:var(--i);font-weight:600;font-size:15px;align-items:baseline}
+.tot.big span:last-child{font-size:28px;font-weight:700}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.app .two input{height:44px;font-size:14px;padding:0 8px;border-radius:10px}
+.paper{flex:0 0 360px;background:#fff;border:1px solid #D9D1C5;border-radius:8px;padding:26px 24px;display:flex;flex-direction:column;gap:10px;font-size:11.5px;color:#3B3733}
+.paper hr{border:0;border-top:1px solid var(--l);margin:0;width:100%}
+.paper .ln{font-size:11.5px}
+.ok{width:48px;height:48px;border-radius:50%;background:var(--v);color:#fff;display:grid;place-items:center;flex:none}
+.send{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid var(--l);border-radius:12px}
+.n{width:32px;height:32px;flex:none;border-radius:50%;background:var(--g);display:grid;place-items:center;font-weight:700}
+.send div{flex:1;display:flex;flex-direction:column}
+.send div span{font-size:13px;color:var(--m)}
+.done{font-size:13px;font-weight:600;color:var(--vd);padding:6px 10px;border-radius:999px;background:var(--vt)}
+.kv{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:9px 0;border-top:1px solid var(--l2);font-size:14px}
+.kv>span:first-child{color:var(--m)}
+.kv b{display:flex;gap:8px;align-items:center}
+.sw{width:52px;height:30px;border-radius:15px;border:0;background:#D9D1C5;position:relative;cursor:pointer}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.sw[aria-pressed=true]{background:var(--r)}
+.sw[aria-pressed=true]::after{left:25px}
+.tbl{display:grid;grid-template-columns:56px 96px minmax(0,1fr) 120px 72px;gap:8px;padding:9px 0;font-size:14px;border-bottom:1px solid var(--l2);align-items:center}
+.tbl.h{font-size:12px;font-weight:600;color:var(--m);border-bottom-color:var(--l)}
+.tbl .r{text-align:right;font-variant-numeric:tabular-nums}
+.tbl .c{text-align:center}
+.yes{color:var(--vd);font-weight:600}
+@media(prefers-reduced-motion:reduce){.sw::after{transition:none}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div>
+    <h1>Prototipo de venta itinerante</h1>
+    <p>Así se vería el Suitelet en una tablet de 10 pulgadas. Toca la pantalla como lo haría la vendedora: busca un cliente, arma la cotización y envíala.</p>
+  </div>
+  <div class="tabs" role="tablist" aria-label="Vista">
+    <button type="button" role="tab" id="tab-flujo" aria-selected="true" aria-controls="app-flujo">Flujo en la feria</button>
+    <button type="button" role="tab" id="tab-config" aria-selected="false" aria-controls="app-config">Configuración</button>
+  </div>
+</header>
+
+<main class="band stagewrap">
+<div class="device"><div class="viewport" id="viewport"><div class="stage" id="stage">
+
+<div class="app" id="app-flujo" role="tabpanel" aria-labelledby="tab-flujo">
+  <div class="bar">
+    <div class="brand"><span class="logo">SJ</span><div><b>Venta itinerante</b><small>Panadería San Jorge · NetSuite</small></div></div>
+    <ol class="steps" aria-label="Pasos">
+      <li id="st1"><span class="dot">1</span>Cliente</li>
+      <li id="st2"><span class="dot">2</span>Cotización</li>
+      <li id="st3"><span class="dot">3</span>Envío</li>
+    </ol>
+    <div class="who"><div><b>Villa Navideña 2026</b><small>Almacén ITINERANTE01 · Lista Itinerante</small></div><span class="ava" aria-label="Usuario Vendedora 01">V1</span></div>
+  </div>
+  <div class="body">
+
+  <section class="scr" data-s="inicio">
+    <div class="card" style="flex:0 0 600px">
+      <h2 class="ttl">RUC o DNI del cliente</h2>
+      <p class="sub">Busca primero en NetSuite. Si no existe, trae los datos de SUNAT o RENIEC.</p>
+      <div class="disp empty" id="disp" role="status">Ej. 20609360560</div>
+      <div class="hintrow"><span id="hint">Toca los números o usa un ejemplo</span><span class="err" id="err-ini"></span></div>
+      <div class="pad" id="pad">
+        <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
+        <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
+        <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+        <button type="button" data-k="del" class="alt" aria-label="Borrar último dígito">Borrar</button><button type="button" data-k="0">0</button><button type="button" data-k="go" class="go" aria-label="Buscar cliente">Buscar</button>
+      </div>
+    </div>
+    <div style="flex:1;display:flex;flex-direction:column;gap:16px">
+      <div class="card" style="padding:24px;gap:12px">
+        <h3 style="font-size:17px">Probar el prototipo</h3>
+        <p class="sub" style="font-size:14px">Cada ejemplo llena el documento y busca.</p>
+        <button type="button" class="demo" data-demo="20609360560"><b>Cliente existente</b><span>RUC 20609360560 · ya está en NetSuite</span></button>
+        <button type="button" class="demo" data-demo="20601234567"><b>Cliente nuevo con RUC</b><span>RUC 20601234567 · datos de SUNAT (ejemplo)</span></button>
+        <button type="button" class="demo" data-demo="12345678"><b>Cliente nuevo con DNI</b><span>DNI 12345678 · nombre de RENIEC, dirección a mano (ejemplo)</span></button>
+      </div>
+      <div class="card grow" style="padding:24px;gap:6px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><h3 style="font-size:17px">Cotizaciones de hoy</h3><span class="lab">Versión completa</span></div>
+        <div class="row"><span><b>COT-000122</b> · MARÍA QUISPE ROJAS</span><span>S/ 41.70 · Enviada</span></div>
+        <div class="row"><span><b>COT-000123</b> · COMERCIAL EJEMPLO S.A.C.</span><span>S/ 250.00 · Orden de venta</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="scr" data-s="existente" hidden>
+    <div class="card" style="flex:6;gap:18px">
+      <span class="pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Cliente encontrado en NetSuite</span>
+      <h2 class="ttl" style="font-size:30px">2 PASOS DE TI E.I.R.L.</h2>
+      <div class="facts">
+        <div><span>Documento</span><b>RUC 20609360560</b></div>
+        <div><span>Tipo de persona</span><b>Jurídico</b></div>
+        <div><span>Código NetSuite</span><b>C-20609360560</b></div>
+        <div><span>Términos</span><b>Contado</b></div>
+      </div>
+      <div class="addr"><span>Dirección</span><b>AV. AGUSTIN DE LA ROSA TORO NRO. 1028 URB. EL JACARANDA</b><span>LIMA · LIMA · SAN BORJA (150130)</span></div>
+    </div>
+    <div class="card" style="flex:5">
+      <h3 style="font-size:20px">Contacto para enviar la cotización</h3>
+      <p class="sub" style="font-size:14px">Si cambia, se actualiza en el cliente de NetSuite.</p>
+      <label class="f" for="cel-ex">Celular (WhatsApp)</label>
+      <input id="cel-ex" type="tel" placeholder="9 dígitos" data-bind="phone">
+      <label class="f" for="mail-ex">Correo (opcional)</label>
+      <input id="mail-ex" type="email" placeholder="nombre@correo.com" data-bind="email">
+      <span class="err" id="err-ex"></span>
+      <div class="grow"></div>
+      <div class="btns"><button type="button" class="b1" data-act="back" style="flex:1">Volver</button><button type="button" class="b2" data-act="toCot" style="flex:2">Crear cotización</button></div>
+    </div>
+  </section>
+
+  <section class="scr" data-s="nuevo" hidden>
+    <div class="card" style="flex:6;gap:16px">
+      <div id="nv-ruc" style="display:flex;gap:10px;flex-wrap:wrap"><span class="pill info">Datos de SUNAT</span><span class="pill">ACTIVO</span><span class="pill">HABIDO</span></div>
+      <div id="nv-dni" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="pill info">Datos de RENIEC</span><span class="sub" style="font-size:14px">RENIEC no entrega dirección: complétala con el cliente.</span></div>
+      <h2 class="ttl" id="nv-nombre">COMERCIAL EJEMPLO S.A.C.</h2>
+      <div class="facts">
+        <div><span>Documento</span><b id="nv-doc">RUC 20601234567</b></div>
+        <div><span>Tipo de persona (automático)</span><b id="nv-tipo">Jurídico (RUC 20)</b></div>
+      </div>
+      <div class="addr" id="nv-dir-ruc"><span>Domicilio fiscal</span><b id="nv-dir">AV. LOS EJEMPLOS NRO. 123 URB. SANTA ROSA</b><span id="nv-ubi">LIMA · LIMA · ATE (150103)</span></div>
+      <div class="addr" id="nv-dir-dni" style="gap:8px">
+        <label class="f" for="dir-dni">Dirección</label>
+        <input id="dir-dni" type="text" placeholder="Av., calle, número, urbanización" data-bind="address">
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+          <div style="display:flex;flex-direction:column;gap:6px"><label class="lab" for="dep">Departamento</label><select id="dep"><option>LIMA</option><option>CALLAO</option><option>LA LIBERTAD</option></select></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><label class="lab" for="prov">Provincia</label><select id="prov"><option>LIMA</option><option>HUAROCHIRI</option></select></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><label class="lab" for="dist">Distrito</label><select id="dist"><option>ATE</option><option>SAN BORJA</option><option>SAN LUIS</option><option>SANTA ANITA</option></select></div>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="flex:5;gap:12px">
+      <h3 style="font-size:20px">Contacto</h3>
+      <label class="f" for="cel-nv">Celular (WhatsApp) *</label>
+      <input id="cel-nv" type="tel" placeholder="9 dígitos" data-bind="phone">
+      <label class="f" for="mail-nv">Correo (opcional)</label>
+      <input id="mail-nv" type="email" placeholder="nombre@correo.com" data-bind="email">
+      <label class="consent" for="consent"><input type="checkbox" id="consent"><span>El cliente autoriza a Panadería San Jorge a usar sus datos para esta cotización y a contactarlo por WhatsApp o correo. *</span></label>
+      <span class="err" id="err-nv"></span>
+      <div class="grow"></div>
+      <div class="btns"><button type="button" class="b1" data-act="back" style="flex:1">Volver</button><button type="button" class="b2" data-act="save" style="flex:2">Guardar cliente y cotizar</button></div>
+    </div>
+  </section>
+
+  <section class="scr" data-s="cotizacion" hidden>
+    <div style="flex:1;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center"><h2 class="ttl" style="font-size:26px">Productos de la feria</h2><span class="lab" style="padding:6px 12px;border-radius:999px;background:var(--w);border:1px solid var(--l)">Lista Itinerante · precios con IGV</span></div>
+      <div class="grid" id="grid"></div>
+    </div>
+    <div class="card aside">
+      <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
+        <div style="display:flex;flex-direction:column;gap:2px"><span class="lab" style="font-size:12px">Cliente</span><b class="cli-nombre" style="font-size:16px"></b><span class="lab"><span class="cli-doc"></span> · <span class="cli-cel"></span></span></div>
+        <button type="button" class="b1" data-act="restart" style="height:36px;padding:0 12px;font-size:13px;border-radius:8px">Cambiar</button>
+      </div>
+      <hr style="border:0;border-top:1px solid var(--l2);margin:0;width:100%">
+      <span class="lab" id="nolines" style="font-size:14px;padding:8px 0">Toca + para agregar panetones.</span>
+      <div id="lines" style="display:flex;flex-direction:column;gap:10px"></div>
+      <div class="grow"></div>
+      <div class="tot"><span>Op. gravada</span><span class="v-op"></span></div>
+      <div class="tot"><span>IGV (18 %)</span><span class="v-igv"></span></div>
+      <div class="tot big"><span>Total</span><span class="v-tot"></span></div>
+      <div class="two">
+        <div style="display:flex;flex-direction:column;gap:4px"><label class="lab" for="entrega" style="font-size:12px">Entrega (opcional)</label><input id="entrega" type="date"></div>
+        <div style="display:flex;flex-direction:column;gap:4px"><label class="lab" for="obs" style="font-size:12px">Observaciones</label><input id="obs" type="text" placeholder="Opcional"></div>
+      </div>
+      <span class="err" id="err-cot"></span>
+      <button type="button" class="b2" id="gen" data-act="gen" style="height:58px">Generar cotización</button>
+    </div>
+  </section>
+
+  <section class="scr" data-s="confirmacion" hidden style="gap:28px">
+    <div class="paper" aria-label="Vista previa del PDF">
+      <div style="display:flex;justify-content:space-between"><div style="display:flex;flex-direction:column;gap:2px"><b style="font-size:13px;color:#8C1D2C">PANADERÍA SAN JORGE S.A.</b><span>Cotización de venta itinerante</span></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px"><b style="font-size:13px">COTIZACIÓN</b><span>COT-000124</span></div></div>
+      <hr>
+      <div style="display:flex;flex-direction:column;gap:2px"><b class="cli-nombre"></b><span class="cli-doc"></span><span>Fecha 25/11/2026 · Vence 02/12/2026 · Contado</span></div>
+      <hr>
+      <div id="pdf-lines" style="display:flex;flex-direction:column;gap:6px"></div>
+      <div class="grow"></div>
+      <div class="ln"><span>Op. gravada</span><span class="v-op"></span></div>
+      <div class="ln"><span>IGV 18 %</span><span class="v-igv"></span></div>
+      <div class="ln" style="font-size:14px;font-weight:700"><span>Total</span><span class="v-tot"></span></div>
+      <span style="color:#5F5A53">Precios en soles, incluyen IGV. Válida 7 días; no reserva stock.</span>
+    </div>
+    <div class="card grow">
+      <div style="display:flex;align-items:center;gap:14px"><span class="ok"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span><div><h2 class="ttl" style="font-size:26px">Cotización COT-000124 creada</h2><span class="lab" style="font-size:14px">Estimate en NetSuite · <span class="cli-nombre"></span> · <span class="v-tot"></span></span></div></div>
+      <h3 style="font-size:18px;margin-top:6px">Enviar al cliente por WhatsApp · <span class="cli-cel"></span></h3>
+      <div class="send"><span class="n">1</span><div><b>Abrir el chat con el cliente</b><span>Crea el chat aunque el número no esté en contactos y deja escrito el saludo.</span></div><span class="done" id="done-chat" hidden>Hecho</span><button type="button" class="bw" data-act="chat"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-5.1A8 8 0 1 1 21 12z"/></svg>Abrir chat</button></div>
+      <div class="send"><span class="n">2</span><div><b>Compartir el PDF a ese chat</b><span>Abre la hoja de compartir de Android con el PDF adjunto; el chat aparece primero.</span></div><span class="done" id="done-pdf" hidden>Hecho</span><button type="button" class="bw" data-act="pdf"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15l3 3 3-3"/></svg>Compartir PDF</button></div>
+      <div style="display:flex;align-items:center;gap:12px"><button type="button" class="b1" data-act="mail" style="height:48px">Enviar también por correo</button><span class="lab" id="mail-note"></span></div>
+      <div class="grow"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding-top:14px;border-top:1px solid var(--l2);gap:16px"><span class="lab">La orden de venta se genera en oficina con el botón estándar del estimate.</span><button type="button" class="b2" data-act="restart" style="flex:none;padding:0 28px">Nueva venta</button></div>
+    </div>
+  </section>
+
+  </div>
+</div>
+
+<div class="app" id="app-config" role="tabpanel" aria-labelledby="tab-config" hidden>
+  <div class="bar">
+    <span class="logo">SJ</span>
+    <div style="flex:1"><b style="display:block;font:600 19px 'Space Grotesk',sans-serif">Configuración de la feria</b><small style="font-size:12px;color:var(--m)">Solo rol administrador de ventas o TI · aplica a todas las tablets de la feria</small></div>
+    <button type="button" class="b1" style="height:44px;font-size:14px">Nueva feria</button>
+    <button type="button" class="b2" style="height:44px;font-size:14px">Guardar cambios</button>
+  </div>
+  <div class="body" style="gap:24px;padding:24px 32px">
+    <div class="card" style="flex:5;padding:22px 24px;gap:0">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px"><h2 class="ttl" style="font-size:22px">Villa Navideña 2026</h2><span class="pill" style="font-size:13px">Activa</span></div>
+      <div class="kv"><span>Vigencia</span><b>Fechas del evento</b></div>
+      <div class="kv"><span>Almacén de salida</span><b>ITINERANTE01 <span class="pill warn">Por confirmar</span></b></div>
+      <div class="kv"><span>Vendedor asignado</span><b>Vendedora 01 <span class="pill warn">Por confirmar</span></b></div>
+      <div class="kv"><span>Lista de precios</span><b>Itinerante (14)</b></div>
+      <div class="kv"><span>Categoría del cliente nuevo</span><b>MODERNO (5) <span class="pill warn">¿o ITINERANTE (13)?</span></b></div>
+      <div class="kv"><span>Términos</span><b>CONTADO (7)</b></div>
+      <div class="kv"><span>Cuenta por cobrar</span><b>1213101 · Fact. por cobrar MN Lima</b></div>
+      <div class="kv"><span>Zona de venta por defecto</span><b>LIMA CASCO URBANO</b></div>
+      <div class="kv"><span>Vigencia de la cotización</span><b>7 días</b></div>
+      <div class="kv"><span>Correo obligatorio</span><button type="button" class="sw" aria-pressed="false" aria-label="Correo obligatorio"></button></div>
+      <div class="kv"><span>Bloquear RUC no ACTIVO o no HABIDO</span><button type="button" class="sw" aria-pressed="true" aria-label="Bloquear RUC no activo o no habido"></button></div>
+    </div>
+    <div style="flex:6;display:flex;flex-direction:column;gap:20px">
+      <div class="card" style="padding:22px 24px;gap:0">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:8px"><h3 style="font-size:18px">Artículos en la tablet · 6 de 10</h3><button type="button" class="b1" style="height:40px;font-size:14px">Agregar artículo</button></div>
+        <div class="tbl h"><span>Orden</span><span>Código</span><span>Nombre en la tablet</span><span class="r">Precio con IGV</span><span class="c">Visible</span></div>
+        <div id="cfg-items"></div>
+        <span class="lab" style="padding-top:8px;font-size:12px">El precio se lee de la lista de la feria en NetSuite; aquí solo se muestra.</span>
+      </div>
+      <div class="card grow" style="padding:22px 24px;gap:6px">
+        <div style="display:flex;justify-content:space-between;align-items:center"><h3 style="font-size:18px">Usuarios de tablet asignados</h3><button type="button" class="b1" style="height:40px;font-size:14px">Agregar usuario</button></div>
+        <div class="row"><span>Vendedora 01</span><span class="lab">Rol SJ Vendedor Itinerante</span></div>
+        <div class="row" style="border:0"><span>Vendedora 02</span><span class="lab">Rol SJ Vendedor Itinerante</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div></div></div>
+<p class="note">Precios reales de la lista Itinerante (14) de NetSuite, con IGV. El cliente existente es el del Word de ejemplo; los clientes nuevos, la feria, el almacén y las vendedoras son de ejemplo hasta cerrar los puntos abiertos. Se ve mejor en una laptop o en la propia tablet.</p>
+</main>
+
+<script>
+{
+const PRODUCTS = [
+  { id: '7706', code: '0105007', name: 'Panetón en bolsa', detail: 'unidad', net: 15.12712 },
+  { id: '7707', code: '0105015', name: 'Panetón en caja', detail: '900 g', net: 17.66949 },
+  { id: '15119', code: '0105081', name: 'Panetón Casita', detail: '900 g', net: 18.22034 },
+  { id: '16302', code: '0105098', name: 'Panetón Poessia Casita', detail: '900 g', net: 18.22034 },
+  { id: '7708', code: '0105112', name: 'Gran Panetón Colección Privada', detail: '1.5 kg', net: 30.50847 },
+  { id: '7624', code: '0105016', name: 'Caja de 6 panetones en caja', detail: '6 × 900 g', net: 105.9322 }
+];
+const CLIENTS = {
+  existente: { nombre: '2 PASOS DE TI E.I.R.L.', doc: 'RUC 20609360560' },
+  ruc20: { nombre: 'COMERCIAL EJEMPLO S.A.C.', tipo: 'Jurídico (RUC 20)', dir: 'AV. LOS EJEMPLOS NRO. 123 URB. SANTA ROSA', ubi: 'LIMA · LIMA · ATE (150103)' },
+  ruc10: { nombre: 'QUISPE ROJAS MARIA ELENA', tipo: 'Natural (RUC 10)', dir: 'JR. LOS EJEMPLOS NRO. 456', ubi: 'LIMA · LIMA · SANTA ANITA (150137)' },
+  dni: { nombre: 'MARÍA ELENA QUISPE ROJAS', tipo: 'Natural (DNI)' }
+};
+const $ = (q, r = document) => r.querySelector(q);
+const $$ = (q, r = document) => Array.from(r.querySelectorAll(q));
+const r2 = n => Math.round(n * 100) / 100;
+const money = n => 'S/ ' + n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const fresh = () => ({ screen: 'inicio', doc: '', kind: '', error: '', phone: '', email: '', address: '', consent: false, qty: {}, chat: false, pdf: false, mail: false });
+let S = fresh();
+
+function setText(sel, txt) { $$(sel).forEach(el => { el.textContent = txt; }); }
+function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+
+function search(d) {
+  if (d === '20609360560') return go({ doc: d, kind: 'existente', screen: 'existente' });
+  if (d.length === 11 && d.startsWith('20')) return go({ doc: d, kind: 'ruc20', screen: 'nuevo' });
+  if (d.length === 11 && /^(10|15|17)/.test(d)) return go({ doc: d, kind: 'ruc10', screen: 'nuevo' });
+  if (d.length === 8) return go({ doc: d, kind: 'dni', screen: 'nuevo' });
+  go({ doc: d, error: 'Ingresa 8 dígitos (DNI) u 11 (RUC)' });
+}
+function go(patch) { S = Object.assign({}, S, { error: '' }, patch); render(); }
+function phoneOk() { const p = S.phone.replace(/\D/g, ''); return p.length === 9 && p[0] === '9'; }
+function client() {
+  if (S.kind === 'existente') return CLIENTS.existente;
+  const c = CLIENTS[S.kind] || CLIENTS.dni;
+  return { nombre: c.nombre, doc: (S.kind === 'dni' ? 'DNI ' : 'RUC ') + S.doc };
+}
+function cart() {
+  let total = 0; const lines = [];
+  PRODUCTS.forEach(p => { const q = S.qty[p.id] || 0; if (q) { const a = r2(q * r2(p.net * 1.18)); total = r2(total + a); lines.push([q + ' × ' + p.name, money(a)]); } });
+  const op = r2(total / 1.18);
+  return { lines, total, op, igv: r2(total - op) };
+}
+
+const grid = $('#grid');
+PRODUCTS.forEach(p => {
+  const card = el('div', 'prod'); card.dataset.id = p.id;
+  const ph = el('div', 'ph');
+  ph.innerHTML = '<svg width="40" height="40" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 34c0-12 7-22 16-22s16 10 16 22"/><path d="M6 34h36v4a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M17 22h2M28 18h2M24 27h2M32 26h2"/></svg>';
+  ph.append('Foto del producto');
+  const pq = el('div', 'pq'); const qty = el('div', 'qty');
+  const minus = el('button', '', '−'); minus.type = 'button'; minus.setAttribute('aria-label', 'Quitar uno de ' + p.name);
+  const out = el('output', '', '0');
+  const plus = el('button', 'plus', '+'); plus.type = 'button'; plus.setAttribute('aria-label', 'Agregar uno de ' + p.name);
+  minus.addEventListener('click', () => { const q = Object.assign({}, S.qty); q[p.id] = Math.max(0, (q[p.id] || 0) - 1); go({ qty: q }); });
+  plus.addEventListener('click', () => { const q = Object.assign({}, S.qty); q[p.id] = (q[p.id] || 0) + 1; go({ qty: q }); });
+  qty.append(minus, out, plus);
+  pq.append(el('strong', '', money(r2(p.net * 1.18))), qty);
+  card.append(ph, el('h3', '', p.name), el('small', '', p.code + ' · ' + p.detail), pq);
+  grid.append(card);
+});
+const cfg = $('#cfg-items');
+PRODUCTS.forEach((p, i) => {
+  const row = el('div', 'tbl');
+  row.append(el('span', '', String(i + 1)), el('span', 'lab', p.code), el('span', '', p.name), el('span', 'r', money(r2(p.net * 1.18))), el('span', 'c yes', 'Sí'));
+  cfg.append(row);
+});
+
+function render() {
+  $$('.scr').forEach(s => { s.hidden = s.dataset.s !== S.screen; });
+  const cur = { inicio: 1, existente: 1, nuevo: 1, cotizacion: 2, confirmacion: 3 }[S.screen];
+  [1, 2, 3].forEach(n => { const li = $('#st' + n); li.className = n === cur ? 'on' : (n < cur ? 'past' : ''); });
+  const disp = $('#disp'), len = S.doc.length;
+  disp.textContent = len ? S.doc : 'Ej. 20609360560';
+  disp.className = 'disp' + (len ? '' : ' empty') + (len === 8 || len === 11 ? ' full' : '') + (S.error && S.screen === 'inicio' ? ' bad' : '');
+  $('#hint').textContent = !len ? 'Toca los números o usa un ejemplo' : len < 8 ? 'DNI: ' + len + ' de 8 dígitos' : len === 8 ? 'DNI completo · o sigue para RUC' : len < 11 ? 'RUC: ' + len + ' de 11 dígitos' : 'RUC completo';
+  ['ini', 'ex', 'nv', 'cot'].forEach(k => { $('#err-' + k).textContent = ''; });
+  const errId = { inicio: 'ini', existente: 'ex', nuevo: 'nv', cotizacion: 'cot' }[S.screen];
+  if (errId) $('#err-' + errId).textContent = S.error;
+  const isRuc = S.kind === 'ruc20' || S.kind === 'ruc10', c = CLIENTS[S.kind];
+  $('#nv-ruc').hidden = !isRuc; $('#nv-dir-ruc').hidden = !isRuc;
+  $('#nv-dni').hidden = S.kind !== 'dni'; $('#nv-dir-dni').hidden = S.kind !== 'dni';
+  if (c && S.screen === 'nuevo') {
+    $('#nv-nombre').textContent = c.nombre; $('#nv-tipo').textContent = c.tipo;
+    $('#nv-doc').textContent = client().doc;
+    if (isRuc) { $('#nv-dir').textContent = c.dir; $('#nv-ubi').textContent = c.ubi; }
+  }
+  $$('[data-bind]').forEach(i => { if (document.activeElement !== i) i.value = S[i.dataset.bind]; });
+  $('#consent').checked = S.consent;
+  const cl = client(), pd = S.phone.replace(/\D/g, '');
+  setText('.cli-nombre', cl.nombre); setText('.cli-doc', cl.doc);
+  setText('.cli-cel', pd.length === 9 ? pd.slice(0, 3) + ' ' + pd.slice(3, 6) + ' ' + pd.slice(6) : 'sin celular');
+  $$('.prod').forEach(card => { const q = S.qty[card.dataset.id] || 0; card.classList.toggle('sel', q > 0); $('output', card).textContent = String(q); });
+  const k = cart();
+  [$('#lines'), $('#pdf-lines')].forEach(box => { box.replaceChildren(...k.lines.map(([a, b]) => { const d = el('div', 'ln'); d.append(el('span', '', a), el('span', '', b)); return d; })); });
+  $('#nolines').hidden = k.lines.length > 0;
+  setText('.v-op', money(k.op)); setText('.v-igv', money(k.igv)); setText('.v-tot', money(k.total));
+  $('#gen').classList.toggle('off', !k.lines.length);
+  $('#done-chat').hidden = !S.chat; $('#done-pdf').hidden = !S.pdf;
+  $('#mail-note').textContent = S.mail ? (S.email ? 'Enviado a ' + S.email : 'El cliente no dio correo') : (S.email || 'Sin correo registrado');
+}
+
+$('#pad').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const k = b.dataset.k;
+  if (k === 'del') return go({ doc: S.doc.slice(0, -1) });
+  if (k === 'go') return search(S.doc);
+  if (S.doc.length < 11) go({ doc: S.doc + k });
+});
+$$('.demo').forEach(b => b.addEventListener('click', () => {
+  const d = b.dataset.demo;
+  S = Object.assign(fresh(), { phone: d === '20609360560' ? '999111222' : '' });
+  search(d);
+}));
+$$('[data-bind]').forEach(i => i.addEventListener('input', () => { S[i.dataset.bind] = i.value; S.error = ''; render(); }));
+$('#consent').addEventListener('change', e => go({ consent: e.target.checked }));
+const ACTS = {
+  back: () => go({ screen: 'inicio' }),
+  toCot: () => phoneOk() ? go({ screen: 'cotizacion' }) : go({ error: 'Ingresa un celular de 9 dígitos que empiece en 9' }),
+  save: () => {
+    if (S.kind === 'dni' && !S.address.trim()) return go({ error: 'Completa la dirección del cliente' });
+    if (!phoneOk()) return go({ error: 'Ingresa un celular de 9 dígitos que empiece en 9' });
+    if (!S.consent) return go({ error: 'Falta la autorización de uso de datos' });
+    go({ screen: 'cotizacion' });
+  },
+  gen: () => cart().lines.length ? go({ screen: 'confirmacion' }) : go({ error: 'Agrega al menos un producto' }),
+  chat: () => go({ chat: true }),
+  pdf: () => go({ pdf: true }),
+  mail: () => go({ mail: true }),
+  restart: () => { S = fresh(); render(); }
+};
+$('#app-flujo').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && ACTS[b.dataset.act]) ACTS[b.dataset.act](); });
+$$('.sw').forEach(b => b.addEventListener('click', () => b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true')));
+
+function showView(v) {
+  const cfgOn = v === 'configuracion';
+  $('#app-flujo').hidden = cfgOn; $('#app-config').hidden = !cfgOn;
+  $('#tab-flujo').setAttribute('aria-selected', String(!cfgOn)); $('#tab-config').setAttribute('aria-selected', String(cfgOn));
+}
+$('#tab-flujo').addEventListener('click', () => { showView('flujo'); try { history.replaceState(null, '', '#flujo'); } catch (_) {} });
+$('#tab-config').addEventListener('click', () => { showView('configuracion'); try { history.replaceState(null, '', '#configuracion'); } catch (_) {} });
+window.addEventListener('hashchange', () => showView(location.hash.slice(1)));
+showView(location.hash.slice(1));
+
+const vp = $('#viewport'), stage = $('#stage');
+const fit = () => { const s = vp.clientWidth / 1280; stage.style.transform = 'scale(' + s + ')'; vp.style.height = (800 * s) + 'px'; };
+const vpObserver = new ResizeObserver(fit);
+vpObserver.observe(vp);
+fit();
+render();
+}
+</script>
+</body>
+</html>
