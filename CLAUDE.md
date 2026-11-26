@@ -152,6 +152,10 @@ precios, sus records-, no con ejemplos genéricos. Un punto a la vez.
 Las preguntas para San Jorge se escriben así: un título corto en forma de
 pregunta y debajo una o dos líneas de contexto.
 
+En los mockups se usan **solo cuatro marcas**: FICHA (ficha de la feria),
+FIJO (fijo en el código), TABLET (lo elige la vendedora en la tablet) y
+NETSUITE (lo pone NetSuite solo). No se agregan más.
+
 Nombres que se usan: **"plantilla PDF"** es el diseño de cotización que mandó
 San Jorge; **"ficha de la feria"** es el record de configuración.
 

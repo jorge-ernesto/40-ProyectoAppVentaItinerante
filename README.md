@@ -47,7 +47,7 @@ Además, un **listado de las estimaciones** creadas desde la app.
 | **apiperu.dev** | Nombre o razón social y dirección del cliente nuevo |
 | **NetSuite, solo** | Número, fecha, precio de cada línea, unidad, importes, IGV y totales |
 
-Se ve campo por campo en los dos mockups de `docs/diseno/`. El detalle de la
+Se ve campo por campo en los tres mockups de `docs/diseno/`. El detalle de la
 ficha y de los valores fijos está en
 `docs/specs/001-app-venta-itinerante/plan.md`.
 
@@ -124,6 +124,7 @@ Los despliegues los hace Ernesto.
 |---|---|
 | [mockup-record-configuracion.html](docs/diseno/mockup-record-configuracion.html) | La ficha de la feria como se vería en NetSuite, con el uso de cada campo |
 | [mockup-estimacion.html](docs/diseno/mockup-estimacion.html) | La estimación, con cada campo marcado según de dónde sale |
+| [mockup-cliente.html](docs/diseno/mockup-cliente.html) | El cliente nuevo, con cada campo marcado según de dónde sale |
 
 
 ## Decisiones
