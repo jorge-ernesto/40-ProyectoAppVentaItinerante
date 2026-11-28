@@ -11,6 +11,13 @@ define(['./SJ.Library.Helper', 'N'],
         /** La nota que llevan las estimaciones creadas desde la app. Asi se reconocen. */
         const ESTIMATE_MEMO = 'Creado desde App Venta Itinerante';
 
+        /**
+         * El correo que San Jorge ponia a los clientes sin correo (2,323 clientes, 19 de los 800
+         * creados desde octubre 2026). No es del cliente: en la app se muestra vacio, para que la
+         * vendedora no le mande la cotizacion ahi y pueda poner el correo real.
+         */
+        const CORREO_SIN_CORREO = 'clientes_sin_correo@sanjorge.com.pe';
+
         /** Cuantas cotizaciones devuelve el listado como maximo. */
         const MAXIMO_COTIZACIONES = 200;
 
@@ -271,11 +278,151 @@ define(['./SJ.Library.Helper', 'N'],
             return resultCotizaciones;
         }
 
+        /**
+         * Busca un cliente activo por su numero de documento (RUC o DNI)
+         *
+         * El documento esta en "PE Numero de documento" (custentity_pe_document_number), que es
+         * como lo guarda la localizacion. Si hubiera mas de uno, se usa el mas reciente.
+         *
+         * EL CELULAR
+         * En NetSuite el telefono esta como "+51 999111222" (470 de 472 clientes recientes). La
+         * pagina trabaja con los 9 digitos, asi que se le quita el +51.
+         *
+         * @param {string} documento - 8 u 11 digitos
+         * @returns {Object|null} { id, codigo, nombre, documento, tipo_persona, direccion, celular, correo }
+         */
+        function getDataClientePorDocumento(documento) {
+
+            // Debug
+            log.debug('', 'getDataClientePorDocumento start');
+
+            let resultCliente = null;
+
+            let searchObj = search.create({
+                type: 'customer',
+                filters: [
+                    ['custentity_pe_document_number', 'is', documento],
+                    'AND',
+                    ['isinactive', 'is', 'F']
+                ],
+                columns: [
+                    search.createColumn({ name: 'internalid', sort: search.Sort.DESC }),
+                    search.createColumn({ name: 'entityid' }),
+                    search.createColumn({ name: 'altname' }),
+                    search.createColumn({ name: 'custentity_pe_type_of_person' }),
+                    search.createColumn({ name: 'billaddress' }),
+                    search.createColumn({ name: 'phone' }),
+                    search.createColumn({ name: 'email' })
+                ]
+            });
+
+            searchObj.run().getRange({ start: 0, end: 1 }).forEach(row => {
+                let nombre = row.getValue('altname');
+
+                // La direccion de facturacion predeterminada viene en varias lineas y la primera
+                // es el destinatario (el mismo nombre): en la pagina va en una linea, sin el nombre
+                let lineas = String(row.getValue('billaddress') || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+                if (lineas.length > 1 && lineas[0] === nombre) lineas.shift();
+
+                let correo = row.getValue('email') || '';
+                if (correo.toLowerCase() === CORREO_SIN_CORREO) correo = '';
+
+                let digitos = String(row.getValue('phone') || '').replace(/\D/g, '');
+                if (digitos.length > 9 && digitos.startsWith('51')) digitos = digitos.slice(2);
+
+                resultCliente = {
+                    id: String(row.id),
+                    codigo: row.getValue('entityid'),
+                    nombre: nombre,
+                    documento: documento,
+                    tipo_persona: row.getText('custentity_pe_type_of_person'),
+                    direccion: lineas.join(', '),
+                    celular: digitos,
+                    correo: correo
+                };
+            });
+
+            // Debug
+            log.debug('getDataClientePorDocumento', resultCliente ? resultCliente.codigo : 'no existe');
+
+            return resultCliente;
+        }
+
+        /**
+         * Obtiene la lista PE Ubigeo (customrecord_pe_ubigeo): los distritos del Peru
+         *
+         * La pagina la pide una sola vez, cuando la vendedora tiene que elegir el distrito. El
+         * nombre es "Departamento: Provincia: Distrito".
+         *
+         * @returns {Array} [{ id, codigo, nombre }], ordenados por nombre
+         */
+        function getDataUbigeos() {
+
+            // Debug
+            log.debug('', 'getDataUbigeos start');
+
+            let sql = `
+                SELECT
+                    u.id,
+                    u.custrecord_pe_codigo AS codigo,
+                    u.name AS nombre
+                FROM
+                    customrecord_pe_ubigeo u
+                WHERE
+                    u.isinactive = 'F'
+                ORDER BY
+                    u.name
+            `;
+
+            let rows = query.runSuiteQL({ query: sql }).asMappedResults();
+
+            let resultUbigeos = rows.map(row => ({
+                id: String(row.id),
+                codigo: row.codigo,
+                nombre: row.nombre
+            }));
+
+            // Debug
+            log.debug('getDataUbigeos', resultUbigeos.length);
+
+            return resultUbigeos;
+        }
+
+        /**
+         * Busca un distrito de PE Ubigeo por su codigo de 6 digitos (el que da SUNAT)
+         *
+         * @param {string} codigo - Ejemplo: 150130
+         * @returns {Object|null} { id, codigo, nombre }
+         */
+        function getDataUbigeoPorCodigo(codigo) {
+
+            if (!/^\d{6}$/.test(String(codigo || ''))) return null;
+
+            let sql = `
+                SELECT
+                    u.id,
+                    u.custrecord_pe_codigo AS codigo,
+                    u.name AS nombre
+                FROM
+                    customrecord_pe_ubigeo u
+                WHERE
+                    u.isinactive = 'F'
+                    AND u.custrecord_pe_codigo = ?
+            `;
+
+            let rows = query.runSuiteQL({ query: sql, params: [String(codigo)] }).asMappedResults();
+
+            return rows.length ? { id: String(rows[0].id), codigo: rows[0].codigo, nombre: rows[0].nombre } : null;
+        }
+
         return {
             ESTIMATE_MEMO,
             getDataCampanas,
             getDataArticulos,
-            getDataCotizaciones
+            getDataCotizaciones,
+            getDataClientePorDocumento,
+            getDataUbigeos,
+            getDataUbigeoPorCodigo
         }
 
     });

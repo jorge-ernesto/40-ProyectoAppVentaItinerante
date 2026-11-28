@@ -4,6 +4,11 @@
 
 - Proyecto Venta Itinerante
 
+---- Enlaces importantes ----
+
+App Venta Itinerante
+https://6460294.app.netsuite.com/app/site/hosting/scriptlet.nl?script=3965&deploy=1
+
 ---- Registros de ejemplo en NetSuite (Sandbox) ----
 
 1. Estimacion

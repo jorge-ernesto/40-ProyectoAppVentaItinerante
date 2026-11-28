@@ -15,7 +15,7 @@ define(['./lib/SJ.Library.Search', './lib/SJ.Library.Helper', 'N'],
 
     function (objSearch, objHelper, N) {
 
-        const { log, file, error, runtime } = N;
+        const { log, file, error, runtime, https } = N;
 
         /******************/
 
@@ -133,6 +133,147 @@ define(['./lib/SJ.Library.Search', './lib/SJ.Library.Helper', 'N'],
             return objSearch.getDataCotizaciones(campana.almacen_id, data.fecha !== 'todas');
         }
 
+        /**
+         * Revisa que el documento sea un DNI (8 digitos) o un RUC (11, empieza en 10, 15, 17 o 20)
+         *
+         * La pagina ya lo valida; se repite aqui porque el servidor no confia en la pagina.
+         *
+         * @param {string} documento
+         */
+        function validarDocumento(documento) {
+            let ok = /^\d{8}$/.test(documento) || /^(10|15|17|20)\d{9}$/.test(documento);
+
+            if (!ok) {
+                var customError = error.create(
+                    {
+                        name: 'INVALID_DOCUMENT',
+                        message: 'Ingresa 8 digitos (DNI) u 11 (RUC que empiece en 10, 15, 17 o 20).',
+                        notifyOff: false
+                    }
+                );
+                throw customError;
+            }
+        }
+
+        /**
+         * Consulta un RUC o DNI en apiperu.dev, con el token de la campaña
+         *
+         * Es la misma API que usa el User Event "PE UE Customer Vendor" (ADR 0004).
+         *
+         * SI FALLA, LA VENTA SIGUE
+         * Si la API no responde, no encuentra el documento o falta el token, no se lanza error:
+         * la vendedora escribe los datos a mano. Por eso devuelve { api: null } y dice si fue
+         * porque la API fallo (api_error) o porque no encontro el documento.
+         *
+         * @param {string} token
+         * @param {string} documento
+         * @returns {Object} { api, api_error }
+         */
+        function consultarApiperu(token, documento) {
+            let esRuc = documento.length === 11;
+
+            if (!token) {
+                log.error('consultarApiperu', 'La campaña no tiene token de apiperu.dev');
+                return { api: null, api_error: true };
+            }
+
+            let respuesta;
+            try {
+                respuesta = https.get({
+                    url: `https://apiperu.dev/api/${esRuc ? 'ruc' : 'dni'}/${documento}`,
+                    headers: {
+                        'Accept': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+            } catch (err) {
+                log.error('consultarApiperu', err);
+                return { api: null, api_error: true };
+            }
+
+            let cuerpo = {};
+            try {
+                cuerpo = JSON.parse(respuesta.body || '{}');
+            } catch (err) {
+                cuerpo = {};
+            }
+
+            // Debug (sin el token)
+            log.debug('consultarApiperu', { documento, code: respuesta.code, success: cuerpo.success, message: cuerpo.message });
+
+            // 404 o success: false es que no lo encontro; otro codigo es que la API fallo
+            if (respuesta.code !== 200 || !cuerpo.success || !cuerpo.data) {
+                let noEncontrado = respuesta.code === 404 || (respuesta.code === 200 && !cuerpo.success);
+                return { api: null, api_error: !noEncontrado };
+            }
+
+            let d = cuerpo.data;
+
+            if (!esRuc) {
+                let nombres = [d.nombres, d.apellido_paterno, d.apellido_materno].map(v => String(v || '').trim());
+                return {
+                    api: {
+                        nombre: nombres.filter(Boolean).join(' ') || d.nombre_completo || '',
+                        nombres: nombres[0],
+                        apellido_paterno: nombres[1],
+                        apellido_materno: nombres[2]
+                    },
+                    api_error: false
+                };
+            }
+
+            // El ubigeo puede venir como "ubigeo_sunat" o como lista [departamento, provincia, distrito]
+            let codigo = d.ubigeo_sunat || (Array.isArray(d.ubigeo) ? d.ubigeo[2] : d.ubigeo) || '';
+            let ubigeo = objSearch.getDataUbigeoPorCodigo(codigo);
+
+            return {
+                api: {
+                    nombre: d.nombre_o_razon_social || '',
+                    direccion: d.direccion || '',
+                    estado: d.estado || '',
+                    condicion: d.condicion || '',
+                    ubigeo: ubigeo ? ubigeo.codigo : String(codigo),
+                    ubigeo_id: ubigeo ? ubigeo.id : null,
+                    ubigeo_nombre: ubigeo ? ubigeo.nombre : null
+                },
+                api_error: false
+            };
+        }
+
+        /**
+         * Busca al cliente por su RUC o DNI: primero en NetSuite y, si no esta, en apiperu.dev
+         *
+         * Si el cliente existe no se consulta la API: se usan sus datos de NetSuite.
+         *
+         * @param {Object} data - { campana_id, documento }
+         * @returns {Object} { existe: true, cliente } o { existe: false, api, api_error }
+         */
+        function buscarCliente(data) {
+            let campana = getCampana(data);
+            let documento = String(data.documento || '').trim();
+
+            validarDocumento(documento);
+
+            let cliente = objSearch.getDataClientePorDocumento(documento);
+
+            if (cliente) {
+                return { existe: true, cliente };
+            }
+
+            let consulta = consultarApiperu(campana.token_apiperu, documento);
+
+            return { existe: false, api: consulta.api, api_error: consulta.api_error };
+        }
+
+        /**
+         * Obtiene la lista de distritos (PE Ubigeo), para elegir el de la direccion
+         *
+         * @returns {Array} [{ id, codigo, nombre }]
+         */
+        function getUbigeos() {
+            return objSearch.getDataUbigeos();
+        }
+
         /******************/
 
         /**
@@ -205,6 +346,14 @@ define(['./lib/SJ.Library.Search', './lib/SJ.Library.Helper', 'N'],
 
                         case 'getCotizaciones':
                             results = getCotizaciones(data);
+                            break;
+
+                        case 'buscarCliente':
+                            results = buscarCliente(data);
+                            break;
+
+                        case 'getUbigeos':
+                            results = getUbigeos();
                             break;
 
                         default:
