@@ -2,9 +2,8 @@
 
 Qué se hace y por qué está en `spec.md`. Aquí está el cómo.
 
-**Estado (26/11/2026):** están definidos los datos (secciones 1 a 4). **El plan
-de código (sección 5) todavía no se escribe**: se hace con Ernesto antes de
-programar.
+**Estado (27/11/2026):** están definidos los datos (secciones 1 a 4). El plan de código está en
+la sección 5 y falta que Ernesto lo apruebe.
 
 
 ## 1. La ficha de la feria
@@ -21,32 +20,36 @@ Los IDs de los campos se definen al crear el record.
 | Vigencia desde | Fecha | La app: solo fichas vigentes hoy | Por definir |
 | Vigencia hasta | Fecha | La app: solo fichas vigentes hoy | Por definir |
 | Almacén de salida | Lista: Ubicación | Estimación: `location`, cabecera y líneas | 322 `LIMA : ADM - LAVICTORIA` |
-| Departamento | Lista: Departamento | Estimación: `department`, cabecera | 238 `Comercial : Institucional` (por confirmar) |
-| Vigencia de la cotización (días) | Número | Estimación: `duedate` = hoy + días | 7 |
+| Departamento | Lista: Departamento | Estimación: `department`, cabecera | 235 `Comercial : Moderno` (reunión del 27/11/2026) |
+| Vigencia de la cotización (días) | Número | Estimación: `duedate` = hoy + días | 15 (reunión del 27/11/2026) |
 | Lista de precios | Lista: Nivel de precio | Precio en la tablet; estimación: `price` de cada línea; cliente nuevo: `pricelevel` | 14 Itinerante |
-| Términos | Lista: Términos | Estimación y cliente nuevo: `terms` | CONTADO |
 | Vendedor asignado | Lista: Empleado | Representante de ventas de la estimación y del cliente nuevo | E-1619 Daniela Saenz |
-| Categoría del cliente nuevo | Lista: Categoría de cliente | Cliente nuevo: `category` | 15 INSTITUCIONALES (por confirmar: 15 o 24) |
+| Categoría del cliente nuevo | Lista: Categoría de cliente | Cliente nuevo: `category` | 15 INSTITUCIONALES (confirmada) |
+| Subcategoría del cliente nuevo | Lista: SJ - Subcategoria | Cliente nuevo: `custentity_sj_subcategoria` | 42 ITINERANTE (creada el 27/11/2026, ligada a la categoría 15) |
 | Cuenta por cobrar | Lista: Cuenta | Cliente nuevo: `receivablesaccount` | 11747 (1213101 Lima) |
-| Zona de venta por defecto | Lista: SJ Zona de venta | Cliente nuevo: `custentity_sj_zona_venta` | 1 CASCO URBANO |
 | Correo obligatorio | Check | La app: no deja guardar al cliente sin correo | No |
 | Bloquear RUC no activo o no habido | Check | La app: marcado, no deja guardar; sin marcar, solo avisa en rojo | Sí |
 | Artículos | Selección múltiple: Artículo | La app: las tarjetas de la tablet | Los 8 de la spec |
-| Usuarios de tablet | Selección múltiple: Empleado | La app: quién puede usar esta feria | E-1619 Daniela Saenz |
+| Usuarios | Selección múltiple: Empleado | La app: quién puede usar esta feria | E-1619 Daniela Saenz |
+| Token de apiperu.dev | Texto | La app: consulta de RUC y DNI | No se escribe en documentos |
 
 **Cómo elige la app la ficha.** Busca las fichas activas, vigentes hoy, donde
-el usuario que entró está en "Usuarios de tablet":
+el usuario que entró está en "Usuarios":
 
 - Ninguna: mensaje "Usuario sin feria asignada".
 - Una: entra directo.
 - Dos o más: desplegable "¿En qué feria estás hoy?".
 
-**"Vendedor asignado" no es lo mismo que "Usuarios de tablet".** El primero es
+**"Vendedor asignado" no es lo mismo que "Usuarios".** El primero es
 a quién se le atribuye la venta en NetSuite; los segundos, quienes usan la
 app. En la primera feria es la misma persona.
 
-**El token de apiperu.dev** no va en la ficha: va en un parámetro del script
-(ADR 0004).
+**El token de apiperu.dev** va en la ficha (ADR 0001 y 0004).
+
+**La subcategoría debe ser de la misma categoría.** En el cliente, el campo
+"SJ - Subcategoria" solo acepta subcategorías cuya "SJ Categoria" es la
+categoría del cliente (comprobado en Producción: en los 714 clientes con
+subcategoría coincide siempre).
 
 
 ## 2. La estimación
@@ -81,24 +84,41 @@ Revisado en el formulario de estimación de Producción (26/11/2026).
 
 ## 3. El cliente nuevo
 
-Valores que van **fijos en el código**. Se validaron con los dos clientes de
-ejemplo del documento funcional (C-20609360560 y C-70784856).
+Se crea con lo mínimo indispensable (ADR 0007). Comprobado el 26/11/2026 en el
+formulario de cliente nuevo de Producción y en los 749 clientes creados desde
+el 01/10/2026. Se ve campo por campo en `docs/diseno/mockup-cliente.html`.
+
+**Fijo en el código**: obligatorios que NetSuite no llena solo.
 
 | Campo | ID | Valor |
 |---|---|---|
-| ID del cliente | `entityid` | `C-<documento>` |
 | Subsidiaria | `subsidiary` | 3 PANADERIA SAN JORGE S.A. |
-| Estado | `entitystatus` | 13 Cliente-Cerrada concretada |
-| Moneda | `currency` | 1 Soles |
-| País | `custentity_pe_entity_country` | 269 Perú |
-| Método de pago | `custentity_pe_payment_method` | 1 Depósito en cuenta |
-| Documentos electrónicos | `custentity_psg_ei_entity_edoc_standard` | 2 PE Facturación Electrónica |
-| Tipo de registro | `custentity_sj_tipo_registro_cliente` | 2 Nuevo (por confirmar) |
-| PE Generación Automática | `custentity_pe_crear_cliente_auto` | Desmarcado (ADR 0004) |
-| Límite de crédito | `creditlimit` | Vacío: nace al contado |
-| SJ - Registro de empleado | `custentity_sj_registro_empleado` | El usuario que usa la tablet |
+| PE País entidad | `custentity_pe_entity_country` | 269 Perú |
+| PE Método de pago | `custentity_pe_payment_method` | 1 Depósito en cuenta |
+| Paquete de documentos electrónicos | `custentity_psg_ei_entity_edoc_standard` | 2 PE Facturación Electrónica |
+| Comentarios | `comments` | `Creado desde App Venta Itinerante`: así se reconocen los clientes creados por la app, como la nota de la estimación (ADR 0005). San Jorge ya usa este campo para marcar el origen (PERSONAL, WHATSAPP) |
+| PE Generación Automática | `custentity_pe_crear_cliente_auto` | Desmarcado, siempre: marcado, el User Event de la localización vuelve a consultar la API y pisa los datos (ADR 0007) |
 
-Por regla, según el documento:
+**De la ficha de la feria** (sección 1): categoría (`category`), subcategoría
+(`custentity_sj_subcategoria`), nivel de precio (`pricelevel`), cuenta por
+cobrar (`receivablesaccount`) y representante de ventas (`salesrep`).
+
+**De la tablet:**
+
+| Campo | ID | De dónde |
+|---|---|---|
+| PE Número de documento | `custentity_pe_document_number` | Lo escribe la vendedora |
+| N° de registro de IVA | `vatregnumber` | El mismo documento (igual en los 749 clientes recientes) |
+| Teléfono | `phone` | El celular, con `+51` adelante (así están 470 de los 472 clientes recientes con teléfono). Obligatorio en la app |
+| Correo electrónico | `email` | Opcional |
+| Nombre de la empresa, o nombre y apellidos | `companyname`, o `firstname` y `lastname` | apiperu.dev |
+| PE Nombre legal | `custentity_pe_legal_name` | apiperu.dev |
+| Dirección | Dirección predeterminada | Ver la tabla de la dirección, más abajo |
+| Tipo | `isperson` | Regla, según el documento |
+| PE Tipo persona | `custentity_pe_type_of_person` | Regla, según el documento |
+| PE Tipo documento | `custentity_pe_document_type` | Regla, según el documento |
+
+La regla:
 
 | Documento | `isperson` | `custentity_pe_type_of_person` | `custentity_pe_document_type` |
 |---|---|---|---|
@@ -106,16 +126,69 @@ Por regla, según el documento:
 | RUC que empieza en 10 | Sí (persona) | 1 Natural | 4 RUC |
 | DNI | Sí (persona) | 1 Natural | 2 DNI |
 
-De la ficha: categoría, lista de precios, términos, cuenta por cobrar, zona de
-venta y representante de ventas (sección 1).
+**La dirección.** No son campos de la cabecera del cliente: es una línea de la
+lista de la pestaña "Dirección" (sublista `addressbook`) y los campos están en
+su detalle (subregistro `addressbookaddress`, el que se abre con el lápiz).
+Una sola línea, con "Envío predeterminado" y "Facturación predeterminada" en
+Sí (`defaultshipping`, `defaultbilling`). Comprobado en
+Producción el 27/11/2026: los clientes creados desde el 01/10/2026 (481 con
+DNI y 288 con RUC) tienen todos estos campos llenos.
 
-De apiperu.dev: razón social o nombres y apellidos, y la dirección. Con DNI la
-dirección se escribe a mano.
+| Campo (como se ve en NetSuite) | ID | Con RUC | Con DNI |
+|---|---|---|---|
+| Dirección 1 | `addr1` | apiperu.dev | La escribe la vendedora |
+| PE Ubigeo | `custrecord_pe_ubigeo` | Se busca por el código de ubigeo de apiperu.dev | El distrito que elige la vendedora |
+| PE Cod Ubigeo | `custrecord_pe_cod_ubigeo` | El código del ubigeo | El código del ubigeo elegido |
+| PE Departamento | `custrecord_pe_departamento` | Del ubigeo | Del ubigeo |
+| Provincia | `city` | Del ubigeo | Del ubigeo |
+| PE Distrito | `custrecord_pe_distrito` | Del ubigeo | Del ubigeo |
+| País | `country` | PE (fijo) | PE (fijo) |
 
-De la vendedora: el documento, el celular (obligatorio, es por donde se envía
-el PDF) y el correo.
+"PE Ubigeo" es una lista (`customrecord_pe_ubigeo`, 1,883 distritos); cada uno
+tiene su código en `custrecord_pe_codigo` y su nombre es
+"Departamento: Provincia: Distrito". Si apiperu.dev no devuelve el ubigeo, la
+vendedora elige el distrito igual que con DNI. Al crear el primer cliente se
+comprueba si NetSuite llena solo los demás campos al poner "PE Ubigeo"
+(`tasks.md`); el código los manda todos.
+
+**No se toca: lo pone NetSuite.** Estado (13 Cliente-Cerrada concretada),
+moneda (Soles), términos (CONTADO), SJ - Tipo de registro de cliente
+(Estandar), el ID de cliente
+(`C-<documento>`, lo pone el User Event "PE UE Customer Vendor" al guardar) y
+los códigos de tipo de persona, de tipo de documento y de país.
+
+**Quedan vacíos**, porque no los tiene la mayoría de los clientes: SJ - Zona,
+Departamento, Provincia y Distrito de venta (272 de 749), artículo de
+impuesto, límite de crédito, celular y SJ - Registro de
+empleado.
+
+Al guardar aparecen además el PE Código recaudador y la Exención del PST, que
+tienen los 749 clientes y no están llenos en el formulario nuevo: se
+comprueba al crear el primer cliente (`tasks.md`).
 
 Antes de crear se busca el documento en NetSuite, para no duplicar clientes.
+
+**Si el cliente ya existe** (decidido el 27/11/2026) no se consulta apiperu.dev
+ni se crea nada. La app muestra sus datos y solo puede cambiar dos campos:
+
+| Campo | ID | Qué hace la app |
+|---|---|---|
+| Teléfono | `phone` | Muestra el que tiene. Si la vendedora lo cambia, se guarda el nuevo |
+| Correo electrónico | `email` | Igual |
+
+- Si la vendedora no cambia nada, el cliente no se modifica.
+- Si cambia alguno, la app avisa antes de guardar: muestra el dato anterior y
+  el nuevo, con los botones "Revisar" y "Actualizar y continuar".
+- El dato anterior no se pierde: queda en las Notas del sistema del cliente,
+  con quién lo cambió y cuándo. Con una búsqueda sobre esas notas se listan
+  los clientes que la app ajustó.
+- Lo demás no se toca: categoría, subcategoría, nivel de precio, comentarios,
+  dirección y vendedor quedan como están.
+- La estimación usa igual la lista de precios de la ficha (Itinerante), no la
+  del cliente.
+- No se usan contactos ni otros teléfonos: el formulario de San Jorge solo
+  muestra "Teléfono" (los campos Celular y Teléfono alternativo están ocultos
+  y ningún cliente los tiene) y casi no hay contactos (17 en toda la cuenta).
 
 
 ## 4. Los precios
@@ -144,5 +217,124 @@ NetSuite al guardar la estimación.
 
 ## 5. Plan de código
 
-Pendiente. Se escribe con Ernesto antes de programar, siguiendo los proyectos
-de referencia (`CLAUDE.md`).
+Escrito y aprobado por Ernesto el 27/11/2026. Meta: terminar el sábado 28 y el domingo 29. Se sigue el
+patrón de App Pedidos Recorrido (proyecto 38) y la pantalla es el mockup
+`docs/diseno/mockup-app-venta-itinerante.html`, ya aprobado.
+
+Claude escribe el código en este repositorio. Ernesto despliega, prueba en
+Producción y hace los commits.
+
+### 5.1 Archivos
+
+```
+src/FileCabinet/SuiteScripts/SanJorge_SuiteScript/Interfaces Suitelet/App Venta Itinerante/
+    SJ.Suitelet.AppVentaItinerante.js    GET: la página. POST: los métodos. Crea y actualiza registros
+    lib/SJ.Library.Search.js             Todas las consultas (SuiteQL y búsquedas)
+    lib/SJ.Library.Helper.js             Log y errores (el mismo del Recorrido)
+    template/venta-itinerante.html       La página: el mockup sin lo marcado MOCKUP y con datos reales
+    template/logo.png                    El logo de San Jorge, para el PDF
+src/Objects/Records/customrecord_sj_conf_feria.xml
+src/Objects/Scripts/customscript_sj_sl_app_venta_itin.xml
+```
+
+- Bootstrap 5.3.8 y jsPDF 4.2.1 (la versión de la PWA) se cargan por CDN.
+- La página sale tal cual del File Cabinet, sin FreeMarker, y pide todo por
+  POST a la misma URL con `{ method: '...' }`. Responde
+  `{ status, results }` o `{ status, err }`.
+- El despliegue se ejecuta como Administrador. Su audiencia son los dos roles
+  que tiene Daniela Saenz en Producción: "SJ - Vendedor"
+  (`customrole_sj_vendedor`) y "SJ - Director de Ventas"
+  (`customrole_sj_director_de_ventas`). Quien entre sin estar en los Usuarios
+  de una feria ve "Usuario sin feria asignada".
+
+### 5.2 El record `customrecord_sj_conf_feria`
+
+Usa el nombre y el inactivo estándar. Campos:
+
+| Campo | ID | Tipo |
+|---|---|---|
+| Vigencia desde | `custrecord_sj_cf_desde` | Fecha |
+| Vigencia hasta | `custrecord_sj_cf_hasta` | Fecha |
+| Almacén de salida | `custrecord_sj_cf_almacen` | Lista: Ubicación |
+| Departamento | `custrecord_sj_cf_departamento` | Lista: Departamento |
+| Vigencia de la cotización (días) | `custrecord_sj_cf_dias_vigencia` | Entero |
+| Lista de precios | `custrecord_sj_cf_lista_precios` | Lista: Nivel de precio |
+| Vendedor asignado | `custrecord_sj_cf_vendedor` | Lista: Empleado |
+| Categoría del cliente nuevo | `custrecord_sj_cf_categoria` | Lista: Categoría de cliente |
+| Subcategoría del cliente nuevo | `custrecord_sj_cf_subcategoria` | Lista: SJ - Subcategoria |
+| Cuenta por cobrar | `custrecord_sj_cf_cuenta_cobrar` | Lista: Cuenta |
+| Artículos | `custrecord_sj_cf_articulos` | Selección múltiple: Artículo |
+| Usuarios | `custrecord_sj_cf_usuarios` | Selección múltiple: Empleado |
+| Correo obligatorio | `custrecord_sj_cf_correo_oblig` | Check |
+| Bloquear RUC no activo o no habido | `custrecord_sj_cf_bloquear_ruc` | Check |
+| Token de apiperu.dev | `custrecord_sj_cf_token_apiperu` | Texto |
+
+El token nunca viaja a la tablet: solo lo lee el Suitelet.
+
+### 5.3 Métodos del Suitelet (POST)
+
+| Método | Recibe | Hace y devuelve |
+|---|---|---|
+| `getFerias` | | Las ferias activas y vigentes hoy donde está el usuario |
+| `getInicio` | `feria_id` | Datos de la feria (sin token), los artículos con precio, unidad e imagen, y las cotizaciones de hoy |
+| `getUbigeos` | | La lista PE Ubigeo (id, código, nombre). Se pide una vez, al necesitar el distrito |
+| `buscarCliente` | `feria_id`, `documento` | Busca en NetSuite. Si no está, consulta apiperu.dev y devuelve nombre, dirección, ubigeo, estado y condición |
+| `crearCliente` | `feria_id` y los datos de la pantalla | Crea el cliente y su dirección (sección 3). Vuelve a buscar el documento antes, para no duplicar |
+| `actualizarCliente` | `cliente_id`, `celular`, `correo` | Cambia solo Teléfono y Correo electrónico |
+| `crearEstimacion` | `feria_id`, `cliente_id`, `lineas` (artículo y cantidad) | Crea la estimación (sección 2) y devuelve número, líneas y totales como quedaron en NetSuite |
+| `getCotizaciones` | `feria_id`, `fecha` (hoy o todas) | Las estimaciones con la nota de la app |
+| `getCotizacion` | `id` | Una estimación con sus líneas, para volver a generar el PDF |
+
+El servidor valida todo otra vez: usuario en la feria, artículos de la
+feria, cantidades, RUC bloqueado y correo obligatorio. El precio nunca llega
+desde la tablet: lo pone NetSuite con el nivel de precio.
+
+### 5.4 La página
+
+- El mockup, quitando lo marcado MOCKUP (barra, ejemplos, simulación y "Qué
+  se guarda") y cambiando los datos de ejemplo por llamadas al Suitelet.
+- El PDF lo arma jsPDF adaptando `js/datos/pedido-pdf.js` de la PWA, con los
+  datos que devuelve `crearEstimacion`. En la cabecera va el logo de San
+  Jorge, copiado de la PWA (`pwa-sanjorge/icons/logo.png`, 320 x 255 px).
+- "Abrir chat" abre `https://wa.me/51<celular>` con un saludo. "Compartir
+  PDF" usa el menú de compartir del navegador (`navigator.share`, como la
+  PWA); si la tablet no lo permite, descarga el PDF.
+- La autorización de uso de datos se exige en la pantalla; no se guarda en
+  ningún campo.
+- Botón atrás: cada paso se anota en el historial del navegador, así "atrás"
+  vuelve al paso anterior. Con un pedido en curso, avisa antes de salir.
+- Si falla la conexión o vence la sesión: aviso rojo con el botón
+  "Reintentar", sin perder el cliente ni el carrito.
+- La imagen de cada artículo es la URL del archivo de "Item Display Image".
+  Sin imagen, el recuadro "Sin imagen".
+
+### 5.5 Orden de trabajo
+
+Cada paso termina con un despliegue de Ernesto y una prueba en Producción.
+
+**Sábado 28**
+
+| # | Qué se construye | Qué se prueba |
+|---|---|---|
+| 1 | Record, objeto del script, Suitelet con `getFerias` y `getInicio`, y la página con el paso 2 | Ernesto crea la ficha "Feria SJ 2026". La página abre en NetSuite y muestra los 8 artículos con su precio |
+| 2 | `buscarCliente` y `getUbigeos`, con el paso 1 completo en pantalla | Cliente existente; RUC y DNI nuevos; que apiperu.dev responda desde el Suitelet y traiga el ubigeo |
+| 3 | `crearCliente` y `actualizarCliente` | Primer cliente de prueba: código, estado, moneda, condiciones, código recaudador, dirección con ubigeo, etiqueta y destinatario. Cambio de teléfono en las Notas del sistema |
+
+**Domingo 29**
+
+| # | Qué se construye | Qué se prueba |
+|---|---|---|
+| 4 | `crearEstimacion` | Primera estimación: total igual al de la tablet, equipo de ventas, departamento de la línea. Convertirla en orden de venta |
+| 5 | PDF, "Abrir chat" y "Compartir PDF" | En la tablet real, con WhatsApp |
+| 6 | `getCotizaciones`, `getCotizacion` y el listado | Ver y volver a compartir una cotización |
+| 7 | Botón atrás, errores y repaso final | Recorrido completo en tablet horizontal y vertical. Dejar inactivos o borrar los registros de prueba |
+
+### 5.6 Riesgos
+
+| Riesgo | Qué se hace |
+|---|---|
+| La estimación nunca se usó en Producción: puede fallar un script de la localización o el equipo de ventas | Es el paso 4, el domingo temprano, para tener el día de margen |
+| La dirección por código (lista de direcciones y su detalle) o los scripts de cliente se comportan distinto que en pantalla | Paso 3, con la lista de comprobaciones de `tasks.md` |
+| apiperu.dev no responde desde el Suitelet o no trae el ubigeo | Paso 2. Si falla, la vendedora escribe los datos y elige el distrito: la venta sigue |
+| La tablet no deja compartir el archivo | Queda "Descargar PDF" y se adjunta a mano en WhatsApp |
+| Las pruebas crean clientes y estimaciones reales | Se hacen con datos propios y se dejan inactivos o se borran al final |

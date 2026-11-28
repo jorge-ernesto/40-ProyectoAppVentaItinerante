@@ -1,10 +1,11 @@
 # 001 - App de Venta Itinerante
 
-Estado (26/11/2026): **en definición.** Está decidido qué se hace y de dónde
-sale cada dato. Falta el plan de código, que se escribe con Ernesto antes de
-programar, y unas respuestas de San Jorge (`tasks.md`).
+Estado (27/11/2026): **definida, lista para desarrollar.** Está decidido qué
+se hace, de dónde sale cada dato y cómo se ve (mockup aprobado). El plan de
+código está en `plan.md`, sección 5. Presupuesto: S/ 2,000; meta: el fin de
+semana del 28 y 29/11.
 
-Lo que pidió San Jorge está en `src/0 NOTAS/`: el documento funcional (25/11),
+Lo que pidió San Jorge está en `0 NOTAS/`: el documento funcional (25/11),
 el prototipo, la imagen de artículos y la plantilla PDF. Esta spec es lo que
 se va a hacer, que es **menos**: el presupuesto es bajo y se hace la versión
 más simple que cumpla.
@@ -25,13 +26,16 @@ Un Suitelet de NetSuite para tablet, con Bootstrap, en tres pasos:
 
 1. **Cliente.** La vendedora escribe el RUC o el DNI.
    - Si el cliente existe en NetSuite, se muestran sus datos y puede corregir
-     el celular y el correo.
+     el celular y el correo. La app avisa antes de guardar el cambio.
    - Si no existe, apiperu.dev trae el nombre o razón social y la dirección
      (ADR 0004). La vendedora agrega el celular, marca el consentimiento de
-     uso de datos y se crea el cliente.
+     uso de datos y se crea el cliente. Con DNI, además escribe la dirección
+     y elige el distrito (ADR 0007).
 2. **Cotización.** Los artículos de la feria en tarjetas, con + y -. El precio
    es el de la lista de precios de la feria, con IGV, y no se puede cambiar
-   (ADR 0003). Se muestra la unidad de venta (ADR 0006).
+   (ADR 0003). Se muestra la unidad de venta (ADR 0006) y la imagen del
+   artículo ("Item Display Image"). Siempre se cobra la lista de la feria,
+   sea cual sea el cliente.
 3. **Envío.** Se crea la estimación en NetSuite. La tablet genera el PDF con
    jsPDF y lo comparte por WhatsApp (ADR 0002).
 
@@ -50,10 +54,11 @@ Está campo por campo en los mockups:
 - `docs/diseno/mockup-record-configuracion.html`: la ficha de la feria y para
   qué se usa cada campo. Abajo, lo que queda fijo en el código.
 - `docs/diseno/mockup-estimacion.html`: la estimación, con cada campo marcado
-  como FICHA, FIJO, TABLET o NETSUITE.
+  como RECORD DE CONFIGURACIÓN, FIJO EN EL CÓDIGO, TABLET o NETSUITE.
 - `docs/diseno/mockup-cliente.html`: el cliente nuevo, con cada campo marcado
-  con las mismas cuatro marcas. Lo que trae apiperu.dev cuenta como TABLET y
-  lo que sale del RUC o del DNI, como NETSUITE.
+  con las mismas cuatro marcas, y la tabla de cómo se comprobó (ADR 0007).
+- `docs/diseno/mockup-app-venta-itinerante.html`: la app, interactiva. Es la
+  pantalla que se va a construir.
 
 La lista completa, con los IDs, está en `plan.md`.
 
@@ -66,7 +71,10 @@ La lista completa, con los IDs, está en `plan.md`.
 | Almacén | `LIMA : ADM - LAVICTORIA` (322) |
 | Lista de precios | 14 Itinerante |
 | Vendedora y usuaria de la tablet | E-1619 Daniela Valeria Saenz Peralta. Por ahora solo ella |
-| Categoría del cliente nuevo | Institucional (por confirmar cuál de las dos) |
+| Categoría del cliente nuevo | 15 INSTITUCIONALES |
+| Subcategoría del cliente nuevo | ITINERANTE (creada el 27/11/2026) |
+| Departamento de la estimación | `Comercial : Moderno` (235) |
+| Vigencia de la cotización | 15 días |
 | Artículos | Los 8 de la imagen de San Jorge |
 
 Los 8 artículos, todos por caja:
@@ -107,8 +115,8 @@ Del documento funcional y del prototipo queda fuera:
 - La búsqueda de clientes por nombre.
 - El envío automático con la API de WhatsApp de Meta.
 - Trabajar sin internet y guardar el carrito en la tablet.
-- La tabla de equivalencias de ubigeo: la zona de venta es un valor de la
-  ficha.
+- La zona de venta del cliente (SJ - Zona, Departamento, Provincia y Distrito
+  de venta). El ubigeo de la dirección sí se llena (ADR 0007).
 - El campo nuevo "SJ - Evento / Feria" en la estimación.
 - Cobrar, emitir boleta o factura y despachar. La orden de venta la crea la
   oficina con el botón estándar de la estimación.
