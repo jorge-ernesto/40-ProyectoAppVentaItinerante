@@ -246,7 +246,9 @@
                             <dt class="col-sm-4 text-secondary fw-normal">Codigo NetSuite</dt>
                             <dd class="col-sm-8" id="ex-codigo"></dd>
                             <dt class="col-sm-4 text-secondary fw-normal">Direccion</dt>
-                            <dd class="col-sm-8 mb-0" id="ex-direccion"></dd>
+                            <dd class="col-sm-8" id="ex-direccion"></dd>
+                            <dt class="col-sm-4 text-secondary fw-normal">Distrito</dt>
+                            <dd class="col-sm-8 mb-0" id="ex-distrito"></dd>
                         </dl>
 
                         <h2 class="h6">Contacto para enviar la cotizacion</h2>
@@ -280,6 +282,7 @@
             <section data-pantalla="nuevo">
                 <div class="card border-0 shadow-sm mx-auto" style="max-width: 1040px">
                     <div class="card-body">
+                        <span class="badge text-bg-info mb-2">Cliente nuevo: se crea en NetSuite</span>
                         <div id="nv-estado"></div>
 
                         <!-- En tablet horizontal van dos columnas, datos y contacto, para que el boton de guardar
@@ -287,16 +290,22 @@
                         <div class="row g-4">
                             <div class="col-lg-7">
                         <div class="row g-3">
-                            <div class="col-12">
-                                <label class="form-label fw-semibold" for="nv-nombre" id="nv-nombre-label">Razon social</label>
+                            <!-- Con RUC: un campo, Razon social (se crea como Empresa). Con DNI: Nombres y
+                                Apellidos, porque se crea como Persona y NetSuite los guarda separados -->
+                            <div class="col-12" id="nv-nombre-col">
+                                <label class="form-label fw-semibold" for="nv-nombre" id="nv-nombre-label">Razon social *</label>
                                 <input class="form-control" id="nv-nombre">
                             </div>
+                            <div class="col-md-6 d-none" id="nv-apellidos-col">
+                                <label class="form-label fw-semibold" for="nv-apellidos">Apellidos *</label>
+                                <input class="form-control" id="nv-apellidos">
+                            </div>
                             <div class="col-md-6">
-                                <label class="form-label fw-semibold">Documento</label>
+                                <label class="form-label fw-semibold">Documento *</label>
                                 <input class="form-control" id="nv-documento" readonly>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label fw-semibold">Tipo de persona <span
+                                <label class="form-label fw-semibold">Tipo de persona * <span
                                         class="text-secondary small">(automatico)</span></label>
                                 <input class="form-control" id="nv-tipo" readonly>
                             </div>
@@ -305,7 +314,7 @@
                                 <input class="form-control" id="nv-direccion">
                             </div>
                             <div class="col-12">
-                                <label class="form-label fw-semibold" for="nv-distrito">Distrito</label>
+                                <label class="form-label fw-semibold" for="nv-distrito">Distrito *</label>
                                 <input class="form-control" id="nv-distrito" list="ubigeos"
                                     placeholder="Escribe el distrito y eligelo de la lista">
                                 <datalist id="ubigeos"></datalist>
@@ -723,7 +732,7 @@
         /** Clientes que ya estan en NetSuite. */
         const EN_NETSUITE = {
             '20609360560': { nombre: '2 PASOS DE TI E.I.R.L.', tipo: 'Juridico', codigo: 'C-20609360560', celular: '999111222', correo: '',
-                direccion: 'AV. AGUSTIN DE LA ROSA TORO NRO. 1028 URB. EL JACARANDA, LIMA LIMA SAN BORJA 150130' }
+                direccion: 'AV. AGUSTIN DE LA ROSA TORO NRO. 1028 URB. EL JACARANDA', distrito: 'Lima: Lima: San Borja (150130)' }
         };
 
         /** Lo que devolveria apiperu.dev. */
@@ -805,6 +814,7 @@
 
         function mostrar(pantalla) {
             S.pantalla = pantalla;
+            $$('[data-bs-toggle="popover"]').forEach((e) => bootstrap.Popover.getInstance(e)?.hide());
             $$('[data-pantalla]').forEach((s) => s.classList.toggle('d-none', s.dataset.pantalla !== pantalla));
             $('#barra-total').classList.toggle('d-none', pantalla !== 'cotizacion');
             document.body.classList.toggle('con-barra', pantalla === 'cotizacion');
@@ -972,6 +982,7 @@
             $('#ex-tipo').textContent = c.tipo;
             $('#ex-codigo').textContent = c.codigo;
             $('#ex-direccion').textContent = c.direccion;
+            $('#ex-distrito').textContent = c.distrito;
             $('#ex-celular').value = c.celular;
             $('#ex-correo').value = c.correo;
             opcionalCorreo();
@@ -979,6 +990,32 @@
         }
 
         /* ----- Cliente nuevo ----- */
+
+        /* ----- Globos de ayuda (los mismos de la PWA: js/util.js) ----- */
+
+        const AYUDA_ESTADO = 'Estado del contribuyente en SUNAT: dice si el negocio sigue funcionando. Lo correcto es ACTIVO.';
+        const AYUDA_CONDICION = 'Condicion del domicilio en SUNAT: dice si SUNAT lo ubica en su direccion fiscal. Lo correcto es HABIDO.';
+
+        /**
+         * Una etiqueta con el valor que manda SUNAT, tal cual: verde si es el correcto, roja si no.
+         * Al tocarla abre un globo que explica que es ese dato. Va en un <a> con tabindex porque es
+         * lo que pide Bootstrap para que el globo se cierre al tocar en otro lado.
+         */
+        function etiquetaSunat(valor, correcto, ayuda) {
+            return `<a tabindex="0" role="button" class="badge text-decoration-none ${valor === correcto ? 'text-bg-success' : 'text-bg-danger'}"
+                data-bs-toggle="popover" data-bs-content="${esc(ayuda)}">${esc(valor || '(sin dato)')}</a>`;
+        }
+
+        /** Enciende los globos de una parte de la pantalla. */
+        function activarGlobos(donde) {
+            donde.querySelectorAll('[data-bs-toggle="popover"]').forEach((e) =>
+                bootstrap.Popover.getOrCreateInstance(e, { trigger: 'focus', placement: 'bottom' }));
+        }
+
+        /** Suelta los globos antes de borrar esa parte, para que ninguno quede flotando. */
+        function soltarGlobos(donde) {
+            donde.querySelectorAll('[data-bs-toggle="popover"]').forEach((e) => bootstrap.Popover.getInstance(e)?.dispose());
+        }
 
         function abrirNuevo(doc) {
             const t = tipoDe(doc);
@@ -988,7 +1025,11 @@
             $('#ubigeos').innerHTML = UBIGEOS.map(([c, n]) => `<option value="${esc(n)} (${c})">`).join('');
             $('#nv-documento').value = (t.esRuc ? 'RUC ' : 'DNI ') + doc;
             $('#nv-tipo').value = t.tipo;
-            $('#nv-nombre-label').textContent = t.esRuc ? 'Razon social' : 'Nombres y apellidos';
+            $('#nv-nombre-label').textContent = t.esRuc ? 'Razon social *' : 'Nombres *';
+            $('#nv-nombre-col').className = t.esRuc ? 'col-12' : 'col-md-6';
+            $('#nv-apellidos-col').classList.toggle('d-none', t.esRuc);
+            $('#nv-apellidos').value = '';
+            $('#nv-apellidos').readOnly = false;
             ['#nv-celular', '#nv-correo'].forEach((s) => { $(s).value = ''; });
             $('#nv-consentimiento').checked = false;
             opcionalCorreo();
@@ -1008,9 +1049,10 @@
                 const ok = api.estado === 'ACTIVO' && api.condicion === 'HABIDO';
                 S.cliente.bloqueado = !ok && sim.bloquear;
                 estado = ok
-                    ? `<div class="alert alert-success py-2">Datos de SUNAT · <span class="badge text-bg-success">${api.estado}</span>
-                        <span class="badge text-bg-success">${api.condicion}</span></div>`
-                    : `<div class="alert alert-danger">RUC <b>${esc(api.estado)}</b> · <b>${esc(api.condicion)}</b>.
+                    ? `<div class="alert alert-success py-2">Datos de SUNAT · ${etiquetaSunat(api.estado, 'ACTIVO', AYUDA_ESTADO)}
+                        ${etiquetaSunat(api.condicion, 'HABIDO', AYUDA_CONDICION)}</div>`
+                    : `<div class="alert alert-danger">RUC ${etiquetaSunat(api.estado, 'ACTIVO', AYUDA_ESTADO)}
+                        ${etiquetaSunat(api.condicion, 'HABIDO', AYUDA_CONDICION)}.
                         ${sim.bloquear ? 'No se puede crear el cliente: la campaña bloquea los RUC que no estan activos y habidos.'
                             : 'Revisa con el cliente antes de seguir.'}</div>`;
                 const ub = UBIGEOS.find(([c]) => c === api.ubigeo);
@@ -1022,21 +1064,28 @@
                 $('#nv-distrito').readOnly = true;
                 $('#nv-distrito-ayuda').textContent = 'Domicilio fiscal y ubigeo de SUNAT.';
             } else {
-                estado = `<div class="alert alert-info">Datos de RENIEC. RENIEC no da la direccion: completala con el
-                    cliente y elige el distrito.</div>`;
-                $('#nv-nombre').value = `${api.nombres} ${api.apellido_paterno} ${api.apellido_materno}`;
+                estado = `<div class="alert alert-success py-2">Datos de RENIEC</div>
+                    <div class="alert alert-warning py-2">RENIEC no muestra la direccion ni el distrito: escribelos con el cliente.</div>`;
+                $('#nv-nombre').value = api.nombres;
                 $('#nv-nombre').readOnly = true;
+                $('#nv-apellidos').value = `${api.apellido_paterno} ${api.apellido_materno}`;
+                $('#nv-apellidos').readOnly = true;
                 $('#nv-direccion').value = '';
                 $('#nv-direccion').readOnly = false;
                 $('#nv-distrito').value = '';
                 $('#nv-distrito').readOnly = false;
                 $('#nv-distrito-ayuda').textContent = 'Elige el distrito de la lista.';
             }
-            $('#nv-direccion-label').textContent = api && t.esRuc ? 'Domicilio fiscal' : 'Direccion *';
+            $('#nv-direccion-label').textContent = api && t.esRuc ? 'Domicilio fiscal *' : 'Direccion *';
+            soltarGlobos($('#nv-estado'));
             $('#nv-estado').innerHTML = estado;
+            activarGlobos($('#nv-estado'));
             $('#btn-guardar-cliente').disabled = S.cliente.bloqueado;
             mostrar('nuevo');
         }
+
+        /** Largo minimo de la direccion del cliente nuevo. */
+        const DIRECCION_MINIMA = 8;
 
         const celularOk = (v) => /^9\d{8}$/.test(v);
         const correoOk = (v) => !v ? !sim.correo : /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v);
@@ -1047,18 +1096,23 @@
         function guardarCliente() {
             const c = S.cliente;
             const nombre = $('#nv-nombre').value.trim();
+            const apellidos = c.esRuc ? '' : $('#nv-apellidos').value.trim();
             const direccion = $('#nv-direccion').value.trim();
             const distrito = $('#nv-distrito').value.trim();
             const celular = $('#nv-celular').value;
             const correo = $('#nv-correo').value.trim();
-            if (!nombre) return avisar('Completa el nombre del cliente.');
-            if (!direccion) return avisar('Completa la direccion del cliente.');
+            if (!nombre) return avisar(c.esRuc ? 'Completa la razon social del cliente.' : 'Completa los nombres del cliente.');
+            if (!c.esRuc && !apellidos) return avisar('Completa los apellidos del cliente.');
+            // Un "-", "S/N" o "LIMA" no es una direccion: se pide al menos 8 caracteres (en NetSuite las
+            // direcciones de relleno tienen menos de 5, y las reales cortas, como "LIMA 504", tienen 8)
+            if (/^[\s\-.]*$/.test(direccion)) return avisar('Completa la direccion del cliente.');
+            if (direccion.length < DIRECCION_MINIMA) return avisar('Escribe la direccion completa (calle y numero).');
             if (!UBIGEOS.some(([cod, n]) => `${n} (${cod})` === distrito)) return avisar('Elige el distrito de la lista.');
             if (!celularOk(celular)) return avisar('Ingresa un celular de 9 digitos que empiece en 9.');
             if (!correoOk(correo)) return avisar(sim.correo && !correo ? 'El correo es obligatorio en esta campaña.' : 'Revisa el correo.');
             if (!$('#nv-consentimiento').checked) return avisar('Falta la autorizacion de uso de datos.');
             avisar('');
-            Object.assign(c, { nombre, celular, correo });
+            Object.assign(c, { nombre: c.esRuc ? nombre : `${nombre} ${apellidos}`, celular, correo });
             cargando('Creando el cliente en NetSuite...', 1, () => {
                 avisarToast(`Cliente C-${c.documento} creado en NetSuite.`);
                 irCotizacion();

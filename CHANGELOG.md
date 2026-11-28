@@ -5,13 +5,24 @@ Formato según [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 Este proyecto no lleva número de versión. Las entradas van por fecha, la más
 reciente arriba.
 
-**Desde el 28/11/2026 está desplegado en Producción el paso 1** (record,
-Suitelet y página).
+**Desde el 28/11/2026 están desplegados y probados en Producción los pasos 1 a
+3** (record, Suitelet, página, buscar cliente y crear o actualizar cliente).
 
 
 ## 2026-11-28
 
 ### Agregado
+
+- Paso 3, desplegado y probado en Producción: `crearCliente` y
+  `actualizarCliente`. Clientes de prueba: RUC 20, DNI y RUC 10 nuevos, y cambio
+  de celular de uno existente. Cada uno se comparó con los más recientes de su
+  tipo: solo cambia lo que viene de la campaña (`plan.md`, sección 3).
+- ADR 0009: el cliente inactivo se reactiva, avisando a la vendedora, en lugar
+  de crear otro. La prueba mostró que el nuevo quedaba duplicado y con el código
+  temporal `C-1791863720003`.
+- La lista de distritos solo usa las filas de PE Ubigeo con código de 6 dígitos:
+  5 filas no eran distritos (direcciones y "CHINA"). El servidor también rechaza
+  las demás al guardar.
 
 - Paso 1 del desarrollo, desplegado en Producción: el record de la campaña, el
   Suitelet con `getCampanas`, `getInicio` y `getCotizaciones`, la página
@@ -28,6 +39,18 @@ Suitelet y página).
 - `manifest.xml` declara como dependencias los roles "SJ - Vendedor" y "SJ -
   Director de Ventas". No se corre `adddependencies` porque los borra.
 - `deploy.xml` sube solo `FileCabinet/SuiteScripts`.
+- ADR 0008: qué hace la app con lo que devuelve apiperu.dev (datos que faltan,
+  "-", RUC mal escrito, estado y condición).
+- Paso 2 (buscar cliente) desplegado y probado en Producción con 6 casos: cliente
+  existente, RUC 20, RUC 10, DNI, RUC de baja y RUC que no existe.
+- Validaciones: dígito verificador del RUC; dirección de 8 caracteres o más;
+  datos inválidos de SUNAT o RENIEC, teléfono y correo genéricos o inválidos del
+  cliente existente: el aviso muestra lo que llegó y pide completarlo.
+- Etiquetas de estado y condición del RUC, en verde o rojo y con globo de ayuda.
+- Con DNI, la pantalla del cliente nuevo tiene "Nombres" y "Apellidos" por separado.
+- El RUC 10 se creará como Empresa, no como Persona (ajuste al ADR 0007).
+- `buscarCliente` devuelve `api` (campos de apiperu.dev con su nombre original),
+  `distrito` (de NetSuite) y `respuesta` (el JSON entero), para depurar fácil.
 
 - "Feria" pasa a llamarse "campaña" en todo el proyecto, porque es más
   general. El record es `customrecord_sj_camp_venta_itin` ("SJ Campaña Venta

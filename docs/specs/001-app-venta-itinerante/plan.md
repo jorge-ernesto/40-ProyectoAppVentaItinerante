@@ -74,6 +74,7 @@ Revisado en el formulario de estimación de Producción (26/11/2026).
 | Fecha | `trandate` | Hoy | NetSuite |
 | Caduca | `duedate` | Hoy + días de vigencia | Ficha |
 | Nota | `memo` | `Creado desde App Venta Itinerante` (ADR 0005) | Fijo |
+| Campaña venta itinerante | `custbody_sj_campana_venta_itin` (campo nuevo, lista del record de la campaña) | La campaña en la que está la vendedora (ADR 0005, 28/11/2026) | Tablet |
 | Subsidiaria | `subsidiary` | 3 PANADERIA SAN JORGE S.A. | Fijo |
 | Ubicación | `location` | Almacén de salida. **Obligatorio** | Ficha |
 | Departamento | `department` | Departamento. **Obligatorio** | Ficha |
@@ -92,6 +93,11 @@ Revisado en el formulario de estimación de Producción (26/11/2026).
   pestaña "Equipo de ventas". Cómo se llena desde el código se comprueba con
   la primera estimación de prueba (`tasks.md`).
 - La estimación no reserva stock. El stock se compromete en la orden de venta.
+- **Campaña venta itinerante** (Ernesto, 28/11/2026): campo de cuerpo de
+  transacción de venta que apunta al registro de la campaña. Guarda el id, así que
+  sigue enlazado aunque renombren la campaña. Va en la pestaña principal, solo
+  lectura. Se comprueba en el paso 4 que NetSuite lo copie a la orden de venta al
+  convertir la estimación.
 
 
 ## 3. El cliente nuevo
@@ -123,20 +129,34 @@ cobrar (`receivablesaccount`) y representante de ventas (`salesrep`).
 | N° de registro de IVA | `vatregnumber` | El mismo documento (igual en los 749 clientes recientes) |
 | Teléfono | `phone` | El celular, con `+51` adelante (así están 470 de los 472 clientes recientes con teléfono). Obligatorio en la app |
 | Correo electrónico | `email` | Opcional |
-| Nombre de la empresa, o nombre y apellidos | `companyname`, o `firstname` y `lastname` | apiperu.dev |
+| Nombre de la empresa (RUC), o nombre y apellido (DNI) | `companyname`, o `firstname` y `lastname` | apiperu.dev, o lo escribe la vendedora |
 | PE Nombre legal | `custentity_pe_legal_name` | apiperu.dev |
 | Dirección | Dirección predeterminada | Ver la tabla de la dirección, más abajo |
 | Tipo | `isperson` | Regla, según el documento |
 | PE Tipo persona | `custentity_pe_type_of_person` | Regla, según el documento |
 | PE Tipo documento | `custentity_pe_document_type` | Regla, según el documento |
 
-La regla:
+La regla (RUC 10 corregido el 28/11/2026):
 
 | Documento | `isperson` | `custentity_pe_type_of_person` | `custentity_pe_document_type` |
 |---|---|---|---|
 | RUC que empieza en 20 | No (empresa) | 2 Jurídico | 4 RUC |
-| RUC que empieza en 10 | Sí (persona) | 1 Natural | 4 RUC |
+| RUC que empieza en 10 | **No (empresa)** | 1 Natural | 4 RUC |
 | DNI | Sí (persona) | 1 Natural | 2 DNI |
+
+**El nombre** (decidido el 28/11/2026, revisando cómo están creados en Producción):
+
+- **RUC 20 y RUC 10: Empresa.** El nombre que da SUNAT va en "Nombre de la
+  empresa" y en "PE Nombre legal". De los 93 RUC 10 creados desde octubre de
+  2026, 52 están como Empresa y 41 como Persona (19 de estos con apellido "Sin
+  Apellido", porque SUNAT da el nombre junto y no se puede separar). Los 93
+  tienen PE Tipo de persona = Natural: es el tipo tributario y no depende del
+  campo "Tipo" de NetSuite.
+- **DNI: Persona.** "Nombre" = nombres y "Apellido" = apellido paterno y materno,
+  como están los clientes con DNI (por ejemplo, ALICIA / LOZANO VILCA). "PE Nombre
+  legal" = "APELLIDOS, NOMBRES" (LOZANO VILCA, ALICIA). En la pantalla, con DNI
+  siempre hay dos campos, "Nombres *" y "Apellidos *": con RENIEC se llenan solos
+  y quedan bloqueados; sin RENIEC los escribe la vendedora.
 
 **La dirección.** No son campos de la cabecera del cliente: es una línea de la
 lista de la pestaña "Dirección" (sublista `addressbook`) y los campos están en
@@ -163,10 +183,18 @@ vendedora elige el distrito igual que con DNI. Al crear el primer cliente se
 comprueba si NetSuite llena solo los demás campos al poner "PE Ubigeo"
 (`tasks.md`); el código los manda todos.
 
+**Solo distritos de verdad** (28/11/2026): de las 1,883 filas de PE Ubigeo, 5 no
+son distritos (dos direcciones de Av. Mateo Pumacahua, una de Carretera Central,
+una de Nicolás de Piérola y "CHINA"). La app solo usa las que tienen un código de 6
+dígitos (1,877): la lista que ve la vendedora y la revisión del servidor al guardar.
+Las filas raras siguen en NetSuite; no se tocan.
+
 **No se toca: lo pone NetSuite.** Estado (13 Cliente-Cerrada concretada),
 moneda (Soles), términos (CONTADO), SJ - Tipo de registro de cliente
 (Estandar), el ID de cliente
-(`C-<documento>`, lo pone el User Event "PE UE Customer Vendor" al guardar) y
+(`C-<documento>`, lo pone el User Event "PE UE Customer Vendor" al guardar: el
+cliente se crea con un código temporal, siempre el mismo, `C-1791863720003`, y el
+script lo cambia; visto en las Notas del sistema el 28/11/2026) y
 los códigos de tipo de persona, de tipo de documento y de país.
 
 **Quedan vacíos**, porque no los tiene la mayoría de los clientes: SJ - Zona,
@@ -179,6 +207,108 @@ tienen los 749 clientes y no están llenos en el formulario nuevo: se
 comprueba al crear el primer cliente (`tasks.md`).
 
 Antes de crear se busca el documento en NetSuite, para no duplicar clientes.
+
+**Cómo se reconoce que el cliente existe** (28/11/2026): se busca un cliente
+**activo** con "PE Número de documento" igual al RUC o DNI. No se buscan otros
+casos, como clientes antiguos sin ese campo lleno (decisión de Ernesto).
+
+**Cliente inactivo: se reactiva** (Ernesto, 28/11/2026; por qué, en el ADR 0009). Si
+no hay uno activo pero sí uno inactivo con ese documento, la app lo muestra como
+cliente existente, con la etiqueta amarilla "Cliente inactivo en NetSuite" y el
+aviso "Este cliente está inactivo en NetSuite. Al continuar, se reactiva." La
+ventana de confirmación muestra "Cliente en NetSuite: Inactivo → Activo (se
+reactiva)" aunque no cambie nada más. Al confirmar, `actualizarCliente` desmarca
+Inactivo (solo si la página manda `reactivar: true`) y cambia el celular o el
+correo si cambiaron; queda en las Notas del sistema. Si hay más de un inactivo, se
+usa el que tiene el código `C-<documento>`. `crearCliente` nunca crea otro cliente
+si hay uno inactivo con ese documento.
+
+**Campos obligatorios** (Ernesto, 28/11/2026): todo dato obligatorio del cliente
+nuevo lleva `*` en la etiqueta, se pueda editar o no: Razón social o Nombres y
+Apellidos, Documento, Tipo de persona, Dirección, Distrito y Celular. El correo es
+opcional salvo que la campaña lo pida.
+
+**Reglas de la dirección del cliente nuevo** (definidas el 28/11/2026; por qué, en el ADR 0008):
+
+| # | Regla | Qué ve la vendedora |
+|---|---|---|
+| 1 | La dirección y el distrito son **obligatorios** (llevan `*`) | No deja guardar sin ellos |
+| 2 | **RUC 20**: SUNAT da el domicilio fiscal y el distrito; quedan bloqueados | Aviso verde "Datos de SUNAT" |
+| 3 | **RUC 10**: SUNAT no muestra el domicilio fiscal ni el distrito (es la casa de la persona) | Aviso amarillo "SUNAT no muestra el domicilio fiscal ni el distrito de este RUC: escríbelos con el cliente"; los campos quedan para escribir |
+| 4 | **DNI**: hasta ahora RENIEC no ha dado la dirección ni el distrito; si apiperu.dev los manda, se usan con las **mismas reglas que con RUC** | Aviso verde "Datos de RENIEC" y amarillo "RENIEC no muestra la dirección ni el distrito: escríbelos con el cliente" |
+| 5 | Lo que SUNAT o RENIEC no trae (razón social, nombre, dirección, distrito) se avisa en amarillo y queda editable | "SUNAT no muestra ... de este RUC: escríbelos con el cliente" |
+| 6 | Si SUNAT o RENIEC manda algo que no es un dato válido, el aviso **muestra lo que llegó** y el campo queda para escribir. Vale para la razón social, el nombre, la dirección y el ubigeo. Casos conocidos: "-" (así muestra SUNAT lo que no publica), ".", espacios y combinaciones ("- . -"), y en la dirección textos de relleno como "LIMA" o "S/N"; puede haber otros, y todo lo que no cumpla las reglas cae aquí | "SUNAT envió el domicilio fiscal \"-\": no es una dirección válida. Complétala con el cliente"; con un ubigeo que no está en la lista: "SUNAT envió el ubigeo \"…\": no está en la lista de distritos. Elige el distrito con el cliente" |
+| 7 | La dirección debe tener **al menos 8 caracteres** | "Escribe la dirección completa (calle y número)" |
+| 8 | Al guardar, una dirección que no cumple las reglas se rechaza mostrando lo escrito | "La dirección \"S/N\" no es válida: escribe la dirección completa (calle y número)" |
+| 9 | Una dirección escrita solo con guiones, puntos o espacios no se acepta | "Completa la dirección del cliente" |
+| 10 | El distrito se elige de la lista PE Ubigeo; un texto que no esté en la lista no se acepta | "Elige el distrito de la lista" |
+
+Por qué 8 caracteres: en los 15,594 clientes creados desde octubre de 2025, las
+direcciones de menos de 5 caracteres (571) son relleno ("LIMA", "S/N"); desde 8 ya
+hay direcciones reales cortas ("LIMA 504", "CUZCO 872"). Son 8 o más, no "más de 8",
+para que "LIMA 504" pase.
+
+**Dirección del cliente existente** (28/11/2026): solo se muestra, no se edita.
+Se lee campo por campo de la dirección de facturación predeterminada: "Dirección
+1" (`address1`) y "PE Ubigeo" con su código (`custrecord_pe_ubigeo`,
+`custrecord_pe_cod_ubigeo`), y se muestra como en el cliente nuevo: Dirección y
+Distrito por separado. No se usa el texto armado "Dirección", porque trae el
+destinatario (a veces el nombre o el código del cliente) y otras líneas.
+
+**Celular y correo del cliente existente** (28/11/2026): si en NetSuite el teléfono
+no es un celular válido (9 dígitos, empieza en 9) o es de relleno como `+51999999999`
+(569 clientes), o el correo no es válido o es de relleno
+(`clientes_sin_correo@sanjorge.com.pe` 1,825 clientes activos,
+`noemail@mitienda.pe` 568, `sin_correo_retenciones@sanjorge.com.pe` 37), la app avisa en amarillo
+mostrando lo que encontró ("Se encontró el teléfono \"+51999999999\": no es un celular
+válido. Complétalo con el cliente") y deja el campo vacío para completarlo. Si la
+vendedora completa un dato, se pide confirmar el cambio; si deja vacío un correo
+genérico, no se toca.
+
+Si el correo es de **San Jorge** (`@sanjorge.com.pe`, por ejemplo de una
+vendedora: `ventas.bodegas4@sanjorge.com.pe` está en 22 clientes), no se trata
+como inválido: se deja en el campo y un aviso azul informa "El correo ... es de
+San Jorge, no del cliente. Si el cliente tiene otro correo, cámbialo." (Ernesto,
+28/11/2026).
+
+Las reglas 7, 9 y 10 están en la página; en el paso 3 el servidor las vuelve a
+validar al crear el cliente.
+
+**SJ - Subcanal queda vacío** (Ernesto, 28/11/2026): lo tienen 50 de los 206 RUC
+20 creados desde octubre; la mayoría no.
+
+**Primer cliente de prueba** (28/11/2026): C-20100047218 (id 146393), RUC 20. Se
+comparó con los 12 RUC 20 más recientes campo por campo: solo cambia la
+Subcategoría (ITINERANTE, esperado). NetSuite llenó solo el código, el estado 13,
+la moneda, las condiciones y el PE Código recaudador.
+
+**Destinatario de la dirección** (28/11/2026): el nombre del cliente (razón social,
+o nombres y apellidos). En los clientes recientes a veces dice "Por generar", que
+no es un dato. La etiqueta la pone NetSuite (es la Dirección 1). En los 907 clientes
+DNI activos no hay un estándar: 425 tienen el código del cliente, 312 "Por generar
+Por generar", 86 vacío y 77 el nombre. Se queda el nombre: es lo único que dice a
+quién va.
+
+**Pruebas del paso 3 en Producción** (28/11/2026). Cada cliente se comparó campo
+por campo con los 12 a 15 más recientes de su tipo:
+
+| Prueba | Cliente | Resultado |
+|---|---|---|
+| RUC 20 nuevo | C-20100047218 (146393) | Igual a los otros RUC 20; solo cambia la Subcategoría |
+| DNI nuevo | C-07273549 (146395) | Persona con Nombre y Apellido; PE Nombre legal "APELLIDOS, NOMBRES" como los demás; solo cambia la Subcategoría |
+| RUC 10 nuevo, sin dirección en SUNAT | C-10295699090 (146396) | Empresa, PE Tipo persona Natural, dirección escrita a mano. Cambian Categoría, Lista de precios, Vendedor y Subcategoría: vienen de la campaña |
+| Cambiar el celular de un existente | C-10295699090 | Solo cambió Teléfono; una línea en las Notas del sistema |
+| DNI con un cliente inactivo (antes de la regla) | C-1791863720003 (146397) | Se creó un duplicado que se quedó con el código temporal. Llevó al ADR 0009 |
+| DNI con un cliente inactivo (con la regla) | C-07273549 | Reactivado y con el celular nuevo; el duplicado no se tocó |
+
+Sobre el RUC 10: San Jorge no tiene una regla. De los 15 más recientes, 7 son
+Empresa y 8 Persona. Se queda Empresa (ADR 0007).
+
+**Al crear, el servidor vuelve a validar todo** (28/11/2026): documento, nombre,
+dirección, distrito, celular y correo con las mismas reglas que la página; vuelve
+a buscar el documento para no duplicar; y con RUC y "Bloquear RUC" marcado vuelve a
+consultar el estado y la condición en apiperu.dev. Si la API no responde, deja
+crear el cliente (decisión por defecto: la venta sigue).
 
 **Si el cliente ya existe** (decidido el 27/11/2026) no se consulta apiperu.dev
 ni se crea nada. La app muestra sus datos y solo puede cambiar dos campos:
@@ -321,9 +451,9 @@ El token nunca viaja a la tablet: solo lo lee el Suitelet.
 | `getCampanas` | | Las campañas activas y vigentes hoy donde está el usuario |
 | `getInicio` | `campana_id` | Datos de la campaña (sin token), los artículos con precio, unidad e imagen, y las cotizaciones de hoy |
 | `getUbigeos` | | La lista PE Ubigeo (id, código, nombre). Se pide una vez, al necesitar el distrito |
-| `buscarCliente` | `campana_id`, `documento` | Busca en NetSuite. Si no está, consulta apiperu.dev y devuelve nombre, dirección, ubigeo, estado y condición |
+| `buscarCliente` | `campana_id`, `documento` | Busca en NetSuite (activo, o si no, inactivo: `cliente.inactivo`). Si no está, consulta apiperu.dev y devuelve nombre, dirección, ubigeo, estado y condición |
 | `crearCliente` | `campana_id` y los datos de la pantalla | Crea el cliente y su dirección (sección 3). Vuelve a buscar el documento antes, para no duplicar |
-| `actualizarCliente` | `cliente_id`, `celular`, `correo` | Cambia solo Teléfono y Correo electrónico |
+| `actualizarCliente` | `cliente_id`, `celular`, `correo`, `reactivar` | Cambia solo Teléfono y Correo electrónico; con `reactivar`, también desmarca Inactivo (ADR 0009) |
 | `crearEstimacion` | `campana_id`, `cliente_id`, `lineas` (artículo y cantidad) | Crea la estimación (sección 2) y devuelve número, líneas y totales como quedaron en NetSuite |
 | `getCotizaciones` | `campana_id`, `fecha` (hoy o todas) | Las estimaciones con la nota de la app |
 | `getCotizacion` | `id` | Una estimación con sus líneas, para volver a generar el PDF |

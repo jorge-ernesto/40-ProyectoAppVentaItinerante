@@ -138,3 +138,5 @@ Los despliegues los hace Ernesto.
 | [0005](docs/adr/0005-la-estimacion-se-identifica-por-la-nota.md) | Las estimaciones de la app se identifican por la nota |
 | [0006](docs/adr/0006-cantidad-y-unidad-en-lugar-de-planchas.md) | Cantidad y unidad en lugar de "Planchas" |
 | [0007](docs/adr/0007-cliente-nuevo-con-lo-minimo.md) | El cliente nuevo se crea con lo mínimo indispensable |
+| [0008](docs/adr/0008-que-hace-la-app-con-lo-que-devuelve-apiperu.md) | Qué hace la app con lo que devuelve apiperu.dev |
+| [0009](docs/adr/0009-el-cliente-inactivo-se-reactiva.md) | El cliente inactivo se reactiva, no se crea otro |
