@@ -799,7 +799,7 @@
             esperar('Buscando el cliente...', 1, async () => {
                 const r = await pedir('buscarCliente', { campana_id: campana.id, documento: doc });
                 if (r.existe) abrirExistente(r.cliente);
-                else abrirNuevo(doc, r.api);
+                else abrirNuevo(doc, r.api, r.api_error);
             });
         }
 
@@ -833,7 +833,7 @@
         /** La lista PE Ubigeo, que se pide una sola vez, cuando hace falta elegir un distrito. */
         let ubigeos = null;
 
-        function abrirNuevo(doc, api) {
+        function abrirNuevo(doc, api, apiError) {
             const t = tipoDe(doc);
             S.cliente = { existente: false, documento: doc, ...t, api, bloqueado: false };
 
@@ -846,8 +846,8 @@
 
             let estado = '';
             if (!api) {
-                estado = `<div class="alert alert-warning">No se encontro el ${t.esRuc ? 'RUC en SUNAT' : 'DNI en RENIEC'}.
-                    Escribe los datos a mano con el cliente.</div>`;
+                estado = `<div class="alert alert-warning">No se encontro el ${t.esRuc ? 'RUC en SUNAT' : 'DNI en RENIEC'}
+                    ${apiError ? '(apiperu.dev no respondio)' : ''}. Escribe los datos a mano con el cliente.</div>`;
                 $('#nv-nombre').value = '';
                 $('#nv-nombre').readOnly = false;
                 $('#nv-direccion').value = '';
