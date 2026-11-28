@@ -93,3 +93,12 @@ clientes recientes**. La lista completa, con los números, está al final de
 - Falta comprobar al crear el primer cliente que los valores por defecto del
   formulario también se aplican cuando el cliente se crea por código, y que
   aparecen el PE Código recaudador y la Exención del PST.
+
+
+## Ajuste (28/11/2026)
+
+El RUC 10 se crea como **Empresa** (nombre de SUNAT en "Nombre de la empresa"),
+no como Persona: así están 52 de los 93 RUC 10 creados desde octubre de 2026, y
+SUNAT da el nombre junto, sin separar nombres y apellidos. PE Tipo de persona
+sigue siendo Natural. El DNI se crea como Persona, con nombres y apellidos en
+campos separados también en la pantalla. Detalle en `plan.md`, sección 3.

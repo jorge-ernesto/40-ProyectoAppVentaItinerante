@@ -203,7 +203,7 @@
             <section class="d-none" data-pantalla="existente">
                 <div class="card border-0 shadow-sm mx-auto" style="max-width: 720px">
                     <div class="card-body">
-                        <span class="badge text-bg-success mb-2">Cliente encontrado en NetSuite</span>
+                        <span class="badge text-bg-success mb-2" id="ex-badge">Cliente encontrado en NetSuite</span>
                         <h1 class="h4" id="ex-nombre"></h1>
                         <dl class="row small mb-3">
                             <dt class="col-sm-4 text-secondary fw-normal">Documento</dt>
@@ -213,9 +213,12 @@
                             <dt class="col-sm-4 text-secondary fw-normal">Codigo NetSuite</dt>
                             <dd class="col-sm-8" id="ex-codigo"></dd>
                             <dt class="col-sm-4 text-secondary fw-normal">Direccion</dt>
-                            <dd class="col-sm-8 mb-0" id="ex-direccion"></dd>
+                            <dd class="col-sm-8" id="ex-direccion"></dd>
+                            <dt class="col-sm-4 text-secondary fw-normal">Distrito</dt>
+                            <dd class="col-sm-8 mb-0" id="ex-distrito"></dd>
                         </dl>
 
+                        <div id="ex-aviso"></div>
                         <h2 class="h6">Contacto para enviar la cotizacion</h2>
                         <p class="text-secondary small mb-2">Si cambia, se actualiza en el cliente de NetSuite.</p>
                         <div class="row g-3">
@@ -247,6 +250,7 @@
             <section class="d-none" data-pantalla="nuevo">
                 <div class="card border-0 shadow-sm mx-auto" style="max-width: 1040px">
                     <div class="card-body">
+                        <span class="badge text-bg-info mb-2">Cliente nuevo: se crea en NetSuite</span>
                         <div id="nv-estado"></div>
 
                         <!-- En tablet horizontal van dos columnas, datos y contacto, para que el boton de guardar
@@ -254,16 +258,22 @@
                         <div class="row g-4">
                             <div class="col-lg-7">
                         <div class="row g-3">
-                            <div class="col-12">
-                                <label class="form-label fw-semibold" for="nv-nombre" id="nv-nombre-label">Razon social</label>
+                            <!-- Con RUC: un campo, Razon social (se crea como Empresa). Con DNI: Nombres y
+                                Apellidos, porque se crea como Persona y NetSuite los guarda separados -->
+                            <div class="col-12" id="nv-nombre-col">
+                                <label class="form-label fw-semibold" for="nv-nombre" id="nv-nombre-label">Razon social *</label>
                                 <input class="form-control" id="nv-nombre">
                             </div>
+                            <div class="col-md-6 d-none" id="nv-apellidos-col">
+                                <label class="form-label fw-semibold" for="nv-apellidos">Apellidos *</label>
+                                <input class="form-control" id="nv-apellidos">
+                            </div>
                             <div class="col-md-6">
-                                <label class="form-label fw-semibold">Documento</label>
+                                <label class="form-label fw-semibold">Documento *</label>
                                 <input class="form-control" id="nv-documento" readonly>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label fw-semibold">Tipo de persona <span
+                                <label class="form-label fw-semibold">Tipo de persona * <span
                                         class="text-secondary small">(automatico)</span></label>
                                 <input class="form-control" id="nv-tipo" readonly>
                             </div>
@@ -272,7 +282,7 @@
                                 <input class="form-control" id="nv-direccion">
                             </div>
                             <div class="col-12">
-                                <label class="form-label fw-semibold" for="nv-distrito">Distrito</label>
+                                <label class="form-label fw-semibold" for="nv-distrito">Distrito *</label>
                                 <input class="form-control" id="nv-distrito" list="ubigeos"
                                     placeholder="Escribe el distrito y eligelo de la lista">
                                 <datalist id="ubigeos"></datalist>
@@ -628,6 +638,7 @@
 
         function mostrar(pantalla) {
             S.pantalla = pantalla;
+            $$('[data-bs-toggle="popover"]').forEach((e) => bootstrap.Popover.getInstance(e)?.hide());
             $$('[data-pantalla]').forEach((s) => s.classList.toggle('d-none', s.dataset.pantalla !== pantalla));
             $('#barra-total').classList.toggle('d-none', pantalla !== 'cotizacion');
             document.body.classList.toggle('con-barra', pantalla === 'cotizacion');
@@ -795,12 +806,79 @@
                 avisar('El RUC debe empezar en 10, 15, 17 o 20.');
                 return;
             }
+            if (doc.length === 11 && !rucValido(doc)) {
+                avisar('El RUC no es valido: el ultimo digito no corresponde. Revisa los numeros con el cliente.');
+                return;
+            }
             S.documento = doc;
             esperar('Buscando el cliente...', 1, async () => {
                 const r = await pedir('buscarCliente', { campana_id: campana.id, documento: doc });
                 if (r.existe) abrirExistente(r.cliente);
-                else abrirNuevo(doc, r.api, r.api_error);
+                else abrirNuevo(doc, r);
             });
+        }
+
+        /** El digito verificador del RUC (el ultimo), con el calculo de SUNAT: detecta un numero mal escrito. */
+        function rucValido(ruc) {
+            const suma = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2].reduce((s, f, i) => s + f * Number(ruc[i]), 0);
+            return (11 - (suma % 11)) % 10 === Number(ruc[10]);
+        }
+
+        /* ----- Que es un dato valido (ADR 0008 y plan.md, seccion 3) ----- */
+
+        /** Largo minimo de la direccion del cliente nuevo. */
+        const DIRECCION_MINIMA = 8;
+
+        /**
+         * Los correos de relleno que tienen los clientes que no dieron correo (revisado en Produccion el
+         * 28/11/2026, clientes activos): 1,825, 568 y 37 clientes.
+         */
+        const CORREOS_GENERICOS = ['clientes_sin_correo@sanjorge.com.pe', 'noemail@mitienda.pe', 'sin_correo_retenciones@sanjorge.com.pe'];
+
+        /** Un texto con contenido: no vacio y no solo guiones, puntos o espacios ("-", ". .", "--"). */
+        const textoValido = (v) => !/^[\s\-.]*$/.test(v || '');
+
+        /** Una direccion: un texto con contenido y de al menos 8 caracteres. */
+        const direccionValida = (v) => textoValido(v) && String(v).trim().length >= DIRECCION_MINIMA;
+
+        /**
+         * Revisa un dato que llego de SUNAT o RENIEC. Si llego algo que no es valido, devuelve el aviso
+         * con lo que llego; si no llego nada, lo anota en "faltan". Devuelve el dato si es valido.
+         */
+        function revisarDato(valor, valido, faltan, avisos, nombre, fuente, que) {
+            if (!valor) { faltan.push(nombre); return ''; }
+            if (!valido(valor)) {
+                avisos.push(`${fuente} envio ${nombre} <b>"${esc(valor)}"</b>: ${que}. ${nombre.startsWith('la ') ? 'Completala' : 'Completalo'} con el cliente.`);
+                return '';
+            }
+            return valor;
+        }
+
+        /** Un celular: 9 digitos, empieza en 9 y no es un numero de relleno como 999999999. */
+        const celularValido = (v) => /^9\d{8}$/.test(v || '') && !/^(\d)\1{8}$/.test(v);
+
+        /** Un correo con forma de correo y que no sea el generico. */
+        const correoValido = (v) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v || '') && !CORREOS_GENERICOS.includes(String(v).toLowerCase());
+
+        /**
+         * La direccion y el distrito que llegaron de SUNAT o RENIEC, con las mismas reglas para RUC y
+         * DNI: lo valido queda bloqueado, lo invalido se muestra en el aviso y lo que no llego se
+         * anota en "faltan". Deja los campos listos.
+         */
+        function ponerDireccion(api, distrito, fuente, nombreDireccion, faltan, avisos) {
+            const direccion = revisarDato(api.direccion, direccionValida, faltan, avisos, nombreDireccion, fuente, 'no es una direccion valida');
+            // Si llego un ubigeo que no esta en la lista PE Ubigeo, se muestra y se elige el distrito
+            if (!distrito && api.ubigeo_sunat) {
+                avisos.push(`${fuente} envio el ubigeo <b>"${esc(api.ubigeo_sunat)}"</b>: no esta en la lista de distritos. Elige el distrito con el cliente.`);
+            } else if (!distrito) {
+                faltan.push('el distrito');
+            }
+            $('#nv-direccion').value = direccion;
+            $('#nv-direccion').readOnly = Boolean(direccion);
+            $('#nv-distrito').value = distrito ? `${distrito.nombre} (${distrito.codigo})` : '';
+            $('#nv-distrito').readOnly = Boolean(distrito);
+            $('#nv-distrito-ayuda').textContent = distrito ? `Direccion y ubigeo de ${fuente}.` : 'Elige el distrito de la lista.';
+            return direccion;
         }
 
         function tipoDe(doc) {
@@ -822,8 +900,33 @@
             $('#ex-tipo').textContent = c.tipo_persona || '-';
             $('#ex-codigo').textContent = c.codigo;
             $('#ex-direccion').textContent = c.direccion || '-';
-            $('#ex-celular').value = c.celular;
-            $('#ex-correo').value = c.correo;
+            $('#ex-distrito').textContent = c.distrito || '-';
+            // Lo que no sea valido se muestra en el aviso, tal como esta en NetSuite, y el campo
+            // queda vacio para completarlo
+            const avisos = [];
+
+            // Inactivo: no se crea otro, se reactiva al continuar. La vendedora tiene que saberlo
+            $('#ex-badge').className = 'badge mb-2 ' + (c.inactivo ? 'text-bg-warning' : 'text-bg-success');
+            $('#ex-badge').textContent = c.inactivo ? 'Cliente inactivo en NetSuite' : 'Cliente encontrado en NetSuite';
+            if (c.inactivo) {
+                avisos.push(`Este cliente esta <b>inactivo</b> en NetSuite. Al continuar, se reactiva.`);
+            }
+            if (c.telefono && !celularValido(c.celular)) {
+                avisos.push(`Se encontro el telefono <b>"${esc(c.telefono)}"</b>: no es un celular valido. Completalo con el cliente.`);
+            }
+            if (c.correo && !correoValido(c.correo)) {
+                avisos.push(`Se encontro el correo <b>"${esc(c.correo)}"</b>: no es un correo valido. Completalo con el cliente.`);
+            }
+            $('#ex-aviso').innerHTML = avisos.map((t) => `<div class="alert alert-warning py-2">${t}</div>`).join('');
+
+            // Un correo de San Jorge (por ejemplo, de una vendedora) es valido, pero no es del cliente: solo
+            // se informa y queda como esta, para cambiarlo si el cliente da el suyo
+            if (correoValido(c.correo) && /@sanjorge\.com\.pe$/i.test(c.correo)) {
+                $('#ex-aviso').innerHTML += `<div class="alert alert-info py-2">El correo <b>"${esc(c.correo)}"</b> es de San Jorge,
+                    no del cliente. Si el cliente tiene otro correo, cambialo.</div>`;
+            }
+            $('#ex-celular').value = celularValido(c.celular) ? c.celular : '';
+            $('#ex-correo').value = correoValido(c.correo) ? c.correo : '';
             opcionalCorreo();
             mostrar('existente');
         }
@@ -833,21 +936,59 @@
         /** La lista PE Ubigeo, que se pide una sola vez, cuando hace falta elegir un distrito. */
         let ubigeos = null;
 
-        function abrirNuevo(doc, api, apiError) {
+        /* ----- Globos de ayuda (los mismos de la PWA: js/util.js) ----- */
+
+        const AYUDA_ESTADO = 'Estado del contribuyente en SUNAT: dice si el negocio sigue funcionando. Lo correcto es ACTIVO.';
+        const AYUDA_CONDICION = 'Condicion del domicilio en SUNAT: dice si SUNAT lo ubica en su direccion fiscal. Lo correcto es HABIDO.';
+
+        /**
+         * Una etiqueta con el valor que manda SUNAT, tal cual: verde si es el correcto, roja si no.
+         * Al tocarla abre un globo que explica que es ese dato. Va en un <a> con tabindex porque es
+         * lo que pide Bootstrap para que el globo se cierre al tocar en otro lado.
+         */
+        function etiquetaSunat(valor, correcto, ayuda) {
+            return `<a tabindex="0" role="button" class="badge text-decoration-none ${valor === correcto ? 'text-bg-success' : 'text-bg-danger'}"
+                data-bs-toggle="popover" data-bs-content="${esc(ayuda)}">${esc(valor || '(sin dato)')}</a>`;
+        }
+
+        /** Enciende los globos de una parte de la pantalla. */
+        function activarGlobos(donde) {
+            donde.querySelectorAll('[data-bs-toggle="popover"]').forEach((e) =>
+                bootstrap.Popover.getOrCreateInstance(e, { trigger: 'focus', placement: 'bottom' }));
+        }
+
+        /** Suelta los globos antes de borrar esa parte, para que ninguno quede flotando. */
+        function soltarGlobos(donde) {
+            donde.querySelectorAll('[data-bs-toggle="popover"]').forEach((e) => bootstrap.Popover.getInstance(e)?.dispose());
+        }
+
+        /**
+         * El cliente nuevo, con lo que devolvio el Suitelet: { api, distrito, respuesta, api_error }
+         * (ADR 0008). Se usa solo api y distrito; respuesta es el JSON entero de apiperu.dev, para
+         * revisarlo en el navegador si algo falla (S.cliente.respuesta).
+         */
+        function abrirNuevo(doc, r) {
             const t = tipoDe(doc);
-            S.cliente = { existente: false, documento: doc, ...t, api, bloqueado: false };
+            const api = r.api;
+            const distrito = r.distrito;
+            S.cliente = { existente: false, documento: doc, ...t, distrito, respuesta: r.respuesta, bloqueado: false };
 
             $('#nv-documento').value = (t.esRuc ? 'RUC ' : 'DNI ') + doc;
             $('#nv-tipo').value = t.tipo;
-            $('#nv-nombre-label').textContent = t.esRuc ? 'Razon social' : 'Nombres y apellidos';
+            $('#nv-nombre-label').textContent = t.esRuc ? 'Razon social *' : 'Nombres *';
+            $('#nv-nombre-col').className = t.esRuc ? 'col-12' : 'col-md-6';
+            $('#nv-apellidos-col').classList.toggle('d-none', t.esRuc);
+            $('#nv-apellidos').value = '';
+            $('#nv-apellidos').readOnly = false;
             ['#nv-celular', '#nv-correo'].forEach((s) => { $(s).value = ''; });
             $('#nv-consentimiento').checked = false;
             opcionalCorreo();
 
             let estado = '';
+            let direccion = '';
             if (!api) {
-                estado = `<div class="alert alert-warning">No se encontro el ${t.esRuc ? 'RUC en SUNAT' : 'DNI en RENIEC'}
-                    ${apiError ? '(apiperu.dev no respondio)' : ''}. Escribe los datos a mano con el cliente.</div>`;
+                estado = `<div class="alert alert-warning">No se encontro el ${t.esRuc ? 'RUC en SUNAT' : 'DNI en RENIEC'}${r.api_error ? ' (apiperu.dev no respondio)' : ''}.
+                    Escribe los datos a mano con el cliente.</div>`;
                 $('#nv-nombre').value = '';
                 $('#nv-nombre').readOnly = false;
                 $('#nv-direccion').value = '';
@@ -859,31 +1000,49 @@
                 const ok = api.estado === 'ACTIVO' && api.condicion === 'HABIDO';
                 S.cliente.bloqueado = !ok && campana.bloquear_ruc;
                 estado = ok
-                    ? `<div class="alert alert-success py-2">Datos de SUNAT · <span class="badge text-bg-success">${esc(api.estado)}</span>
-                        <span class="badge text-bg-success">${esc(api.condicion)}</span></div>`
-                    : `<div class="alert alert-danger">RUC <b>${esc(api.estado)}</b> · <b>${esc(api.condicion)}</b>.
+                    ? `<div class="alert alert-success py-2">Datos de SUNAT · ${etiquetaSunat(api.estado, 'ACTIVO', AYUDA_ESTADO)}
+                        ${etiquetaSunat(api.condicion, 'HABIDO', AYUDA_CONDICION)}</div>`
+                    : `<div class="alert alert-danger">RUC ${etiquetaSunat(api.estado, 'ACTIVO', AYUDA_ESTADO)}
+                        ${etiquetaSunat(api.condicion, 'HABIDO', AYUDA_CONDICION)}.
                         ${campana.bloquear_ruc ? 'No se puede crear el cliente: la campaña bloquea los RUC que no estan activos y habidos.'
                             : 'Revisa con el cliente antes de seguir.'}</div>`;
-                $('#nv-nombre').value = api.nombre;
-                $('#nv-nombre').readOnly = true;
-                $('#nv-direccion').value = api.direccion;
-                $('#nv-direccion').readOnly = true;
-                $('#nv-distrito').value = api.ubigeo_nombre ? `${api.ubigeo_nombre} (${api.ubigeo})` : '';
-                $('#nv-distrito').readOnly = Boolean(api.ubigeo_nombre);
-                $('#nv-distrito-ayuda').textContent = api.ubigeo_nombre ? 'Domicilio fiscal y ubigeo de SUNAT.' : 'Elige el distrito de la lista.';
+                // Lo que llego y no es valido ("-", ".", "LIMA"...) se muestra en el aviso y queda para
+                // escribir; lo que no llego se junta en "SUNAT no muestra ..."
+                const faltan = [];
+                const avisos = [];
+                const razonSocial = revisarDato(api.nombre_o_razon_social, textoValido, faltan, avisos, 'la razon social', 'SUNAT', 'no es una razon social valida');
+                direccion = ponerDireccion(api, distrito, 'SUNAT', 'el domicilio fiscal', faltan, avisos);
+                estado += avisos.map((x) => `<div class="alert alert-warning py-2">${x}</div>`).join('');
+                if (faltan.length) {
+                    estado += `<div class="alert alert-warning py-2">SUNAT no muestra ${faltan.join(' ni ')} de este RUC:
+                        ${faltan.length > 1 ? 'escribelos' : 'escribelo'} con el cliente.</div>`;
+                }
+                $('#nv-nombre').value = razonSocial;
+                $('#nv-nombre').readOnly = Boolean(razonSocial);
             } else {
-                estado = `<div class="alert alert-info">Datos de RENIEC. RENIEC no da la direccion: completala con el
-                    cliente y elige el distrito.</div>`;
-                $('#nv-nombre').value = api.nombre;
-                $('#nv-nombre').readOnly = true;
-                $('#nv-direccion').value = '';
-                $('#nv-direccion').readOnly = false;
-                $('#nv-distrito').value = '';
-                $('#nv-distrito').readOnly = false;
-                $('#nv-distrito-ayuda').textContent = 'Elige el distrito de la lista.';
+                // Mismos colores y reglas que con RUC: verde de donde salieron los datos, amarillo lo que
+                // falta o no es valido. Nombres y apellidos por separado, como los manda RENIEC
+                estado = `<div class="alert alert-success py-2">Datos de RENIEC</div>`;
+                const faltan = [];
+                const avisos = [];
+                const apellidosApi = [api.apellido_paterno, api.apellido_materno].filter(Boolean).join(' ');
+                const nombres = revisarDato(api.nombres, textoValido, faltan, avisos, 'los nombres', 'RENIEC', 'no son nombres validos');
+                const apellidos = revisarDato(apellidosApi, textoValido, faltan, avisos, 'los apellidos', 'RENIEC', 'no son apellidos validos');
+                direccion = ponerDireccion(api, distrito, 'RENIEC', 'la direccion', faltan, avisos);
+                estado += avisos.map((x) => `<div class="alert alert-warning py-2">${x}</div>`).join('');
+                if (faltan.length) {
+                    estado += `<div class="alert alert-warning py-2">RENIEC no muestra ${faltan.join(' ni ')}:
+                        ${faltan.length > 1 ? 'escribelos' : 'escribelo'} con el cliente.</div>`;
+                }
+                $('#nv-nombre').value = nombres;
+                $('#nv-nombre').readOnly = Boolean(nombres);
+                $('#nv-apellidos').value = apellidos;
+                $('#nv-apellidos').readOnly = Boolean(apellidos);
             }
-            $('#nv-direccion-label').textContent = api && t.esRuc ? 'Domicilio fiscal' : 'Direccion *';
+            $('#nv-direccion-label').textContent = t.esRuc && direccion ? 'Domicilio fiscal *' : 'Direccion *';
+            soltarGlobos($('#nv-estado'));
             $('#nv-estado').innerHTML = estado;
+            activarGlobos($('#nv-estado'));
             $('#btn-guardar-cliente').disabled = S.cliente.bloqueado;
             mostrar('nuevo');
 
@@ -894,7 +1053,7 @@
         async function cargarUbigeos() {
             if (ubigeos) return;
             try {
-                ubigeos = await pedir('getUbigeos');
+                ubigeos = (await pedir('getUbigeos')) || [];
                 $('#ubigeos').innerHTML = ubigeos.map((u) => `<option value="${esc(u.nombre)} (${esc(u.codigo)})">`).join('');
             } catch (err) {
                 avisar(err.message, cargarUbigeos);
@@ -904,14 +1063,12 @@
         /** El ubigeo elegido, buscado por el texto del campo Distrito. */
         function ubigeoElegido() {
             const texto = $('#nv-distrito').value.trim();
-            if (S.cliente.api?.ubigeo_id && $('#nv-distrito').readOnly) {
-                return { id: S.cliente.api.ubigeo_id, codigo: S.cliente.api.ubigeo };
-            }
+            if (S.cliente.distrito && $('#nv-distrito').readOnly) return S.cliente.distrito;
             return (ubigeos || []).find((u) => `${u.nombre} (${u.codigo})` === texto) || null;
         }
 
-        const celularOk = (v) => /^9\d{8}$/.test(v);
-        const correoOk = (v) => !v ? !campana.correo_obligatorio : /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v);
+        const celularOk = (v) => celularValido(v);
+        const correoOk = (v) => !v ? !campana.correo_obligatorio : correoValido(v);
 
         $$('#nv-celular, #ex-celular').forEach((i) => i.addEventListener('input',
             () => { i.value = i.value.replace(/\D/g, '').slice(0, 9); }));
@@ -919,12 +1076,17 @@
         function guardarCliente() {
             const c = S.cliente;
             const nombre = $('#nv-nombre').value.trim();
+            const apellidos = c.esRuc ? '' : $('#nv-apellidos').value.trim();
             const direccion = $('#nv-direccion').value.trim();
             const ubigeo = ubigeoElegido();
             const celular = $('#nv-celular').value;
             const correo = $('#nv-correo').value.trim();
-            if (!nombre) return avisar('Completa el nombre del cliente.');
-            if (!direccion) return avisar('Completa la direccion del cliente.');
+            if (!textoValido(nombre)) return avisar(c.esRuc ? 'Completa la razon social del cliente.' : 'Completa los nombres del cliente.');
+            if (!c.esRuc && !textoValido(apellidos)) return avisar('Completa los apellidos del cliente.');
+            // Un "-", "S/N" o "LIMA" no es una direccion: se pide al menos 8 caracteres (en NetSuite las
+            // direcciones de relleno tienen menos de 5, y las reales cortas, como "LIMA 504", tienen 8)
+            if (/^[\s\-.]*$/.test(direccion)) return avisar('Completa la direccion del cliente.');
+            if (!direccionValida(direccion)) return avisar(`La direccion "${direccion}" no es valida: escribe la direccion completa (calle y numero).`);
             if (!ubigeo) return avisar('Elige el distrito de la lista.');
             if (!celularOk(celular)) return avisar('Ingresa un celular de 9 digitos que empiece en 9.');
             if (!correoOk(correo)) return avisar(campana.correo_obligatorio && !correo ? 'El correo es obligatorio en esta campaña.' : 'Revisa el correo.');
@@ -932,7 +1094,7 @@
 
             esperar('Creando el cliente en NetSuite...', 1, async () => {
                 const r = await pedir('crearCliente', {
-                    campana_id: campana.id, documento: c.documento, nombre, direccion,
+                    campana_id: campana.id, documento: c.documento, nombre, apellidos, direccion,
                     ubigeo_id: ubigeo.id, celular, correo
                 });
                 Object.assign(c, r, { existente: true });
@@ -948,11 +1110,15 @@
             if (!correoOk(correo)) return avisar(campana.correo_obligatorio && !correo ? 'El correo es obligatorio en esta campaña.' : 'Revisa el correo.');
             avisar('');
 
-            // Si cambio el celular o el correo, se avisa antes de guardar: es un dato de NetSuite
+            // Si cambio el celular o el correo, se avisa antes de guardar: es un dato de NetSuite. Se
+            // compara con lo valido que habia: si habia un generico y se deja vacio, no cambia nada
             const antes = S.cliente;
+            const celularAntes = celularValido(antes.celular) ? antes.celular : '';
+            const correoAntes = correoValido(antes.correo) ? antes.correo : '';
             const cambios = [];
-            if (celular !== antes.celular) cambios.push(['Celular', antes.celular ? '+51 ' + antes.celular : '', '+51 ' + celular]);
-            if (correo !== antes.correo) cambios.push(['Correo', antes.correo, correo]);
+            if (antes.inactivo) cambios.push(['Cliente en NetSuite', 'Inactivo', 'Activo (se reactiva)']);
+            if (celular !== celularAntes) cambios.push(['Celular', antes.telefono || '', '+51 ' + celular]);
+            if (correo !== correoAntes) cambios.push(['Correo', antes.correo, correo]);
             if (!cambios.length) return irCotizacion();
 
             $('#cambio-cliente').textContent = antes.nombre;
@@ -967,9 +1133,10 @@
             $('#btn-confirmar-cambio').onclick = () => {
                 modal.hide();
                 esperar('Actualizando el cliente en NetSuite...', 1, async () => {
-                    await pedir('actualizarCliente', { campana_id: campana.id, cliente_id: antes.id, celular, correo });
-                    Object.assign(antes, { celular, correo });
-                    avisarToast(`Cliente ${antes.codigo} actualizado en NetSuite.`);
+                    await pedir('actualizarCliente', { campana_id: campana.id, cliente_id: antes.id, celular, correo, reactivar: !!antes.inactivo });
+                    const reactivado = antes.inactivo;
+                    Object.assign(antes, { celular, correo, inactivo: false });
+                    avisarToast(`Cliente ${antes.codigo} ${reactivado ? 'reactivado' : 'actualizado'} en NetSuite.`);
                     irCotizacion();
                 });
             };

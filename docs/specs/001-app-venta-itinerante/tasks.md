@@ -60,21 +60,24 @@ constante.
 - [ ] **E** / **C** Ver cómo queda el representante de ventas: está en la
       pestaña "Equipo de ventas", no en la cabecera.
 - [ ] **E** Convertir esa estimación en orden de venta con el botón estándar.
-- [ ] **E** / **C** Al crear el primer cliente de prueba, ver que los valores
+- [x] **E** / **C** Al crear el primer cliente de prueba, ver que los valores
       por defecto del formulario (estado, moneda, términos, tipo de registro)
       también se ponen cuando el cliente se crea por código, que el ID queda
-      `C-<documento>` y que aparecen el PE Código recaudador y la Exención
-      del PST.
-- [ ] **E** / **C** Al cambiar el teléfono de un cliente existente desde la
-      app, ver que el cambio quede en las Notas del sistema del cliente.
+      `C-<documento>` y que aparece el PE Código recaudador (28/11: OK).
+- [ ] **C** Ver la Exención del PST en un cliente creado por la app.
+- [x] **E** / **C** Al cambiar el teléfono de un cliente existente desde la
+      app, ver que el cambio quede en las Notas del sistema del cliente
+      (28/11: OK).
+- [x] **E** / **C** Cliente inactivo con el mismo documento (28/11: se creaba un
+      duplicado con código temporal; ahora se reactiva, ADR 0009).
 - [ ] **SJ** Subir la imagen de los 8 artículos en "Item Display Image"
       (pestaña Web Store): hoy ningún artículo la tiene.
-- [ ] **C** Comprobar que el token de apiperu.dev del User Event "PE UE
+- [x] **C** Comprobar que el token de apiperu.dev del User Event "PE UE
       Customer Vendor" responde desde un Suitelet y que devuelve el ubigeo
       con el RUC.
-- [ ] **E** / **C** Al crear el primer cliente, ver si al poner "PE Ubigeo"
+- [x] **E** / **C** Al crear el primer cliente, ver si al poner "PE Ubigeo"
       NetSuite llena solo PE Cod Ubigeo, PE Departamento, Provincia y PE
-      Distrito.
+      Distrito (28/11: el código los manda todos y quedan bien).
 - [ ] **E** / **C** En la primera estimación, ver si el departamento de la
       línea ("Negocio", lo pone NetSuite) está bien o debe ser el de la
       cabecera.
@@ -100,12 +103,21 @@ Sábado 28/11:
 - [x] 1d. Probar que la página carga la campaña, los artículos con precio y
       unidad, la imagen y las cotizaciones de hoy (28/11: OK; ningún artículo
       tiene imagen aún; la carga tardó de 3 a 7 s).
-- [ ] 2. `buscarCliente` y `getUbigeos`, con el paso 1 en pantalla.
-- [ ] 3. `crearCliente` y `actualizarCliente`. Primer cliente de prueba.
+- [x] 2. `buscarCliente` y `getUbigeos`, con el paso 1 en pantalla (28/11: probado
+      en Producción con 6 casos; ver ADR 0008 y `plan.md`, sección 3).
+- [x] 3. `crearCliente` y `actualizarCliente` (28/11: probado en Producción con
+      RUC 20, DNI y RUC 10 nuevos, cambio de celular y cliente inactivo; ver
+      `plan.md`, sección 3, y ADR 0009). Además: la lista de distritos solo usa
+      códigos de 6 dígitos.
+- [x] 3b. **E** Eliminar los 4 clientes de prueba: C-20100047218 (146393),
+      C-07273549 (146395), C-10295699090 (146396) y el duplicado
+      C-1791863720003 (146397) (28/11: eliminados).
 
 Domingo 29/11:
 
-- [ ] 4. `crearEstimacion`. Primera estimación de prueba.
+- [ ] 4. `crearEstimacion`, con el campo nuevo "Campaña venta itinerante"
+      (`custbody_sj_campana_venta_itin`, ADR 0005). Primera estimación de
+      prueba; ver que el campo pase a la orden de venta al convertirla.
 - [ ] 5. PDF, "Abrir chat" y "Compartir PDF", en la tablet real.
 - [ ] 6. `getCotizaciones`, `getCotizacion` y el listado.
 - [ ] 7. Botón atrás, errores, recorrido final y limpieza de las pruebas.

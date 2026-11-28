@@ -11,13 +11,6 @@ define(['./SJ.Library.Helper', 'N'],
         /** La nota que llevan las estimaciones creadas desde la app. Asi se reconocen. */
         const ESTIMATE_MEMO = 'Creado desde App Venta Itinerante';
 
-        /**
-         * El correo que San Jorge ponia a los clientes sin correo (2,323 clientes, 19 de los 800
-         * creados desde octubre 2026). No es del cliente: en la app se muestra vacio, para que la
-         * vendedora no le mande la cotizacion ahi y pueda poner el correo real.
-         */
-        const CORREO_SIN_CORREO = 'clientes_sin_correo@sanjorge.com.pe';
-
         /** Cuantas cotizaciones devuelve el listado como maximo. */
         const MAXIMO_COTIZACIONES = 200;
 
@@ -284,14 +277,22 @@ define(['./SJ.Library.Helper', 'N'],
          * El documento esta en "PE Numero de documento" (custentity_pe_document_number), que es
          * como lo guarda la localizacion. Si hubiera mas de uno, se usa el mas reciente.
          *
-         * EL CELULAR
+         * EL CELULAR Y EL CORREO
          * En NetSuite el telefono esta como "+51 999111222" (470 de 472 clientes recientes). La
-         * pagina trabaja con los 9 digitos, asi que se le quita el +51.
+         * pagina trabaja con los 9 digitos, asi que se le quita el +51. Se devuelven tal cual
+         * estan, aunque sean genericos: la pagina avisa y pide completarlos.
+         *
+         * EL CLIENTE INACTIVO
+         * Con inactivo = true busca entre los inactivos. La app no crea otro cliente con el mismo
+         * documento: el nuevo quedaria duplicado y con el codigo temporal, porque el codigo
+         * "C-" + documento ya lo tiene el inactivo (prueba del 28/11/2026). En su lugar, lo
+         * reactiva, avisando a la vendedora.
          *
          * @param {string} documento - 8 u 11 digitos
-         * @returns {Object|null} { id, codigo, nombre, documento, tipo_persona, direccion, celular, correo }
+         * @param {boolean} [inactivo] - true para buscar entre los inactivos
+         * @returns {Object|null} { id, codigo, nombre, documento, tipo_persona, direccion, distrito, celular, telefono, correo, inactivo }
          */
-        function getDataClientePorDocumento(documento) {
+        function getDataClientePorDocumento(documento, inactivo = false) {
 
             // Debug
             log.debug('', 'getDataClientePorDocumento start');
@@ -303,42 +304,51 @@ define(['./SJ.Library.Helper', 'N'],
                 filters: [
                     ['custentity_pe_document_number', 'is', documento],
                     'AND',
-                    ['isinactive', 'is', 'F']
+                    ['isinactive', 'is', inactivo ? 'T' : 'F']
                 ],
                 columns: [
                     search.createColumn({ name: 'internalid', sort: search.Sort.DESC }),
                     search.createColumn({ name: 'entityid' }),
                     search.createColumn({ name: 'altname' }),
                     search.createColumn({ name: 'custentity_pe_type_of_person' }),
-                    search.createColumn({ name: 'billaddress' }),
+                    // La direccion de facturacion predeterminada, campo por campo (no el texto armado
+                    // "Direccion", que trae el destinatario y otras lineas)
+                    search.createColumn({ name: 'address1', join: 'billingAddress' }),
+                    search.createColumn({ name: 'custrecord_pe_ubigeo', join: 'billingAddress' }),
+                    search.createColumn({ name: 'custrecord_pe_cod_ubigeo', join: 'billingAddress' }),
                     search.createColumn({ name: 'phone' }),
                     search.createColumn({ name: 'email' })
                 ]
             });
 
-            searchObj.run().getRange({ start: 0, end: 1 }).forEach(row => {
-                let nombre = row.getValue('altname');
+            // Entre inactivos puede haber mas de uno (un duplicado con el codigo temporal): se
+            // prefiere el que tiene el codigo normal, "C-" + documento
+            let filas = searchObj.run().getRange({ start: 0, end: 10 });
+            let fila = filas.find(row => row.getValue('entityid') === `C-${documento}`) || filas[0];
 
-                // La direccion de facturacion predeterminada viene en varias lineas y la primera
-                // es el destinatario (el mismo nombre): en la pagina va en una linea, sin el nombre
-                let lineas = String(row.getValue('billaddress') || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-                if (lineas.length > 1 && lineas[0] === nombre) lineas.shift();
+            [fila].filter(Boolean).forEach(row => {
+                let ubigeo = row.getText({ name: 'custrecord_pe_ubigeo', join: 'billingAddress' });
+                let codigoUbigeo = row.getValue({ name: 'custrecord_pe_cod_ubigeo', join: 'billingAddress' });
 
-                let correo = row.getValue('email') || '';
-                if (correo.toLowerCase() === CORREO_SIN_CORREO) correo = '';
-
-                let digitos = String(row.getValue('phone') || '').replace(/\D/g, '');
+                let telefono = row.getValue('phone') || '';
+                let digitos = String(telefono).replace(/\D/g, '');
                 if (digitos.length > 9 && digitos.startsWith('51')) digitos = digitos.slice(2);
 
                 resultCliente = {
                     id: String(row.id),
                     codigo: row.getValue('entityid'),
-                    nombre: nombre,
+                    nombre: row.getValue('altname'),
                     documento: documento,
                     tipo_persona: row.getText('custentity_pe_type_of_person'),
-                    direccion: lineas.join(', '),
+                    // Solo para mostrar: al cliente existente no se le cambia la direccion
+                    direccion: row.getValue({ name: 'address1', join: 'billingAddress' }) || '',
+                    distrito: ubigeo ? `${ubigeo}${codigoUbigeo ? ` (${codigoUbigeo})` : ''}` : '',
+                    // El celular sin el +51, y el telefono como esta en NetSuite. Si no es un celular
+                    // valido (o es el generico +51999999999), la pagina lo dice y pide completarlo
                     celular: digitos,
-                    correo: correo
+                    telefono: telefono,
+                    correo: row.getValue('email') || '',
+                    inactivo: inactivo
                 };
             });
 
@@ -376,11 +386,15 @@ define(['./SJ.Library.Helper', 'N'],
 
             let rows = query.runSuiteQL({ query: sql }).asMappedResults();
 
-            let resultUbigeos = rows.map(row => ({
-                id: String(row.id),
-                codigo: row.codigo,
-                nombre: row.nombre
-            }));
+            // Solo distritos: codigo de 6 digitos. La lista PE Ubigeo tiene algunas
+            // filas que no son distritos (direcciones, un pais) y no deben elegirse.
+            let resultUbigeos = rows
+                .filter(row => /^\d{6}$/.test(String(row.codigo || '')))
+                .map(row => ({
+                    id: String(row.id),
+                    codigo: row.codigo,
+                    nombre: row.nombre
+                }));
 
             // Debug
             log.debug('getDataUbigeos', resultUbigeos.length);
@@ -415,6 +429,36 @@ define(['./SJ.Library.Helper', 'N'],
             return rows.length ? { id: String(rows[0].id), codigo: rows[0].codigo, nombre: rows[0].nombre } : null;
         }
 
+        /**
+         * Busca un distrito de PE Ubigeo por su id interno (el que eligio la vendedora)
+         *
+         * @param {string} id
+         * @returns {Object|null} { id, codigo, nombre }
+         */
+        function getDataUbigeoPorId(id) {
+
+            if (!/^\d+$/.test(String(id || ''))) return null;
+
+            let sql = `
+                SELECT
+                    u.id,
+                    u.custrecord_pe_codigo AS codigo,
+                    u.name AS nombre
+                FROM
+                    customrecord_pe_ubigeo u
+                WHERE
+                    u.isinactive = 'F'
+                    AND u.id = ?
+            `;
+
+            let rows = query.runSuiteQL({ query: sql, params: [Number(id)] }).asMappedResults();
+
+            // Igual que la lista: solo un distrito con codigo de 6 digitos
+            if (!rows.length || !/^\d{6}$/.test(String(rows[0].codigo || ''))) return null;
+
+            return { id: String(rows[0].id), codigo: rows[0].codigo, nombre: rows[0].nombre };
+        }
+
         return {
             ESTIMATE_MEMO,
             getDataCampanas,
@@ -422,7 +466,8 @@ define(['./SJ.Library.Helper', 'N'],
             getDataCotizaciones,
             getDataClientePorDocumento,
             getDataUbigeos,
-            getDataUbigeoPorCodigo
+            getDataUbigeoPorCodigo,
+            getDataUbigeoPorId
         }
 
     });

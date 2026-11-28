@@ -40,8 +40,20 @@ en otro campo.
 
 ## Consecuencias
 
-- No se crea ningún campo ni formulario.
-- El listado de la app filtra por esa nota.
+- El listado de la app filtra por esa nota: muestra todas las estimaciones de
+  la app, de cualquier campaña.
+- **Ajuste del 28/11/2026 (Ernesto):** para saber de qué campaña viene cada
+  estimación, se crea el campo "Campaña venta itinerante"
+  (`custbody_sj_campana_venta_itin`), una lista que apunta al registro de la
+  campaña. Se prefirió a poner el nombre de la campaña entre paréntesis en la
+  nota, porque guarda el id: si renombran la campaña, las estimaciones siguen
+  enlazadas. La nota no cambia: sigue fija en el código, sin paréntesis.
+- Con la nota se llega a todos los clientes que pasaron por la app: cada
+  estimación es un registro nuevo, así que la nota no se pisa (a diferencia de
+  los Comentarios del cliente).
+- El cliente no lleva un campo de campaña (Ernesto, 28/11/2026): su campaña
+  sale de sus estimaciones. Solo un cliente nuevo que nunca cotizó queda sin
+  campaña; se reconoce igual por sus Comentarios.
 - Si alguien cambia la nota de una estimación a mano, deja de aparecer en el
   listado.
 - Con la misma idea, el cliente nuevo lleva en Comentarios el mismo texto,
