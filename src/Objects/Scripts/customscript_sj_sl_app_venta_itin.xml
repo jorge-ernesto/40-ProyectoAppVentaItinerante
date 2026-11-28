@@ -1,0 +1,25 @@
+<suitelet scriptid="customscript_sj_sl_app_venta_itin">
+  <description></description>
+  <isinactive>F</isinactive>
+  <name>SanJorge SL App Venta Itinerante</name>
+  <notifyadmins>F</notifyadmins>
+  <notifyemails></notifyemails>
+  <notifyowner>T</notifyowner>
+  <notifyuser>F</notifyuser>
+  <scriptfile>[/SuiteScripts/SanJorge_SuiteScript/Interfaces Suitelet/App Venta Itinerante/SJ.Suitelet.AppVentaItinerante.js]</scriptfile>
+  <scriptdeployments>
+    <scriptdeployment scriptid="customdeploy_sj_sl_app_venta_itin">
+      <allemployees>F</allemployees>
+      <allpartners>F</allpartners>
+      <allroles>F</allroles>
+      <audslctrole>ADMINISTRATOR|[scriptid=customrole_sj_director_de_ventas]|[scriptid=customrole_sj_vendedor]</audslctrole>
+      <eventtype></eventtype>
+      <isdeployed>T</isdeployed>
+      <isonline>F</isonline>
+      <loglevel>DEBUG</loglevel>
+      <runasrole>ADMINISTRATOR</runasrole>
+      <status>RELEASED</status>
+      <title>SanJorge SL App Venta Itinerante</title>
+    </scriptdeployment>
+  </scriptdeployments>
+</suitelet>

@@ -12,7 +12,7 @@ revisa (ver `CLAUDE.md`).
 - [x] **C** Leer el material de San Jorge de `src/0 NOTAS/` (26/11).
 - [x] **C** Revisar en NetSuite los artículos, los precios, los clientes de
       ejemplo, la API de RUC y DNI y el formulario de estimación (26/11).
-- [x] **E** Decidir: record de configuración por feria (ADR 0001), jsPDF (ADR
+- [x] **E** Decidir: record de configuración por campaña (ADR 0001), jsPDF (ADR
       0002), un solo precio (ADR 0003), apiperu.dev (ADR 0004), la nota (ADR
       0005) y cantidad con unidad (ADR 0006) (26/11).
 - [x] **SJ** Responder: almacén ADM - La Victoria, lista Itinerante, categoría
@@ -29,7 +29,7 @@ revisa (ver `CLAUDE.md`).
 ## Preguntas abiertas
 
 Las de San Jorge se llevan también en `claude/pendientes-venta-itinerante.md`
-(claude.ai). Ninguna impide empezar: son valores de la ficha o de una
+(claude.ai). Ninguna impide empezar: son valores del registro o de una
 constante.
 
 - [ ] **C** Abrir las pestañas Ventas, Finanzas y Documento electrónico del
@@ -41,7 +41,7 @@ constante.
 - [x] **SJ** Vigencia de la cotización: 15 días.
 - [x] **C** Dirección del cliente: lleva ubigeo en campos propios
       (`plan.md`, sección 3).
-- [ ] **SJ** El nombre real de la feria y sus fechas de vigencia. Se arranca
+- [ ] **SJ** El nombre real de la campaña y sus fechas de vigencia. Se arranca
       con "Feria SJ 2026".
 
 
@@ -91,8 +91,15 @@ Claude escribe el código; Ernesto despliega, prueba y hace los commits.
 
 Sábado 28/11:
 
-- [ ] 1. Record, objeto del script, `getFerias`, `getInicio` y la página con
-      el paso 2. **E** crea la ficha "Feria SJ 2026".
+- [x] 1. Record, objeto del script, `getCampanas`, `getInicio` y la página con
+      el paso 2: código listo (28/11).
+- [x] 1b. **E** despliega (con los roles en el manifest y `deploy.xml` solo
+      con SuiteScripts) y crea el registro "Feria SJ 2026" (28/11).
+- [x] 1c. Subfichas del registro: App, Estimación, Cliente, Estimación y
+      cliente; etiquetas "Categoría" y "Subcategoría" (28/11).
+- [x] 1d. Probar que la página carga la campaña, los artículos con precio y
+      unidad, la imagen y las cotizaciones de hoy (28/11: OK; ningún artículo
+      tiene imagen aún; la carga tardó de 3 a 7 s).
 - [ ] 2. `buscarCliente` y `getUbigeos`, con el paso 1 en pantalla.
 - [ ] 3. `crearCliente` y `actualizarCliente`. Primer cliente de prueba.
 

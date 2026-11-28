@@ -2,49 +2,61 @@
 
 Qué se hace y por qué está en `spec.md`. Aquí está el cómo.
 
-**Estado (27/11/2026):** están definidos los datos (secciones 1 a 4). El plan de código está en
-la sección 5 y falta que Ernesto lo apruebe.
+**Estado (28/11/2026):** están definidos los datos (secciones 1 a 4). El plan de código
+(sección 5) se aprobó el 27/11 y el paso 1 está desplegado en Producción.
 
 
-## 1. La ficha de la feria
+## 1. El registro de la campaña
 
-Record personalizado `customrecord_sj_conf_feria`, "SJ Feria Itinerante". Uno
-por feria. Se edita con el formulario estándar de NetSuite (ADR 0001).
+Record personalizado `customrecord_sj_camp_venta_itin`, "SJ Campaña Venta Itinerante". Uno
+por campaña. Se edita con el formulario estándar de NetSuite (ADR 0001).
 
-Los IDs de los campos se definen al crear el record.
+Los IDs de los campos están en la sección 5.2.
 
-| Campo | Tipo | Se usa en | Primera feria |
+| Campo | Tipo | Se usa en | Primera campaña |
 |---|---|---|---|
-| Nombre | Texto (el `name` del record) | La app: "¿En qué feria estás hoy?" | Feria SJ 2026 |
-| Inactivo | Check (el del record) | La app: solo fichas activas | No |
-| Vigencia desde | Fecha | La app: solo fichas vigentes hoy | Por definir |
-| Vigencia hasta | Fecha | La app: solo fichas vigentes hoy | Por definir |
+| Nombre | Texto (el `name` del record) | La app: "¿En qué campaña estás hoy?" | Feria SJ 2026 |
+| Inactivo | Check (el del record) | La app: solo registros activos | No |
+| Vigencia desde | Fecha | La app: solo registros vigentes hoy | Por definir |
+| Vigencia hasta | Fecha | La app: solo registros vigentes hoy | Por definir |
 | Almacén de salida | Lista: Ubicación | Estimación: `location`, cabecera y líneas | 322 `LIMA : ADM - LAVICTORIA` |
 | Departamento | Lista: Departamento | Estimación: `department`, cabecera | 235 `Comercial : Moderno` (reunión del 27/11/2026) |
 | Vigencia de la cotización (días) | Número | Estimación: `duedate` = hoy + días | 15 (reunión del 27/11/2026) |
 | Lista de precios | Lista: Nivel de precio | Precio en la tablet; estimación: `price` de cada línea; cliente nuevo: `pricelevel` | 14 Itinerante |
 | Vendedor asignado | Lista: Empleado | Representante de ventas de la estimación y del cliente nuevo | E-1619 Daniela Saenz |
-| Categoría del cliente nuevo | Lista: Categoría de cliente | Cliente nuevo: `category` | 15 INSTITUCIONALES (confirmada) |
-| Subcategoría del cliente nuevo | Lista: SJ - Subcategoria | Cliente nuevo: `custentity_sj_subcategoria` | 42 ITINERANTE (creada el 27/11/2026, ligada a la categoría 15) |
+| Categoría | Lista: Categoría de cliente | Cliente nuevo: `category` | 15 INSTITUCIONALES (confirmada) |
+| Subcategoría | Lista: SJ - Subcategoria | Cliente nuevo: `custentity_sj_subcategoria` | 42 ITINERANTE (creada el 27/11/2026, ligada a la categoría 15) |
 | Cuenta por cobrar | Lista: Cuenta | Cliente nuevo: `receivablesaccount` | 11747 (1213101 Lima) |
 | Correo obligatorio | Check | La app: no deja guardar al cliente sin correo | No |
 | Bloquear RUC no activo o no habido | Check | La app: marcado, no deja guardar; sin marcar, solo avisa en rojo | Sí |
 | Artículos | Selección múltiple: Artículo | La app: las tarjetas de la tablet | Los 8 de la spec |
-| Usuarios | Selección múltiple: Empleado | La app: quién puede usar esta feria | E-1619 Daniela Saenz |
+| Usuarios | Selección múltiple: Empleado | La app: quién puede usar esta campaña | E-1619 Daniela Saenz |
 | Token de apiperu.dev | Texto | La app: consulta de RUC y DNI | No se escribe en documentos |
 
-**Cómo elige la app la ficha.** Busca las fichas activas, vigentes hoy, donde
+**Cómo elige la app el registro.** Busca los registros activos, vigentes hoy, donde
 el usuario que entró está en "Usuarios":
 
-- Ninguna: mensaje "Usuario sin feria asignada".
-- Una: entra directo.
-- Dos o más: desplegable "¿En qué feria estás hoy?".
+- Ninguno: mensaje "Usuario sin campaña asignada".
+- Uno: entra directo.
+- Dos o más: desplegable "¿En qué campaña estás hoy?".
+
+**Subfichas del formulario** (28/11/2026). Los campos se agrupan según dónde
+los usa la app: "App", "Estimación", "Cliente" y "Estimación y cliente" (ver
+`spec.md` y la sección 5.2). Lista de precios y Vendedor asignado van en
+"Estimación y cliente" porque son los únicos que se usan en los dos: en la
+estimación (nivel de precio de cada línea y equipo de ventas) y en el cliente
+nuevo (`pricelevel` y `salesrep`).
+
+**Al cliente que ya existe no se le aplica nada del registro.** Su lista de
+precios, vendedor, categoría, subcategoría y cuenta por cobrar se quedan como
+están; solo se le puede cambiar Teléfono y Correo (sección 3). El precio
+Itinerante igual se cobra porque va en las líneas de la estimación.
 
 **"Vendedor asignado" no es lo mismo que "Usuarios".** El primero es
 a quién se le atribuye la venta en NetSuite; los segundos, quienes usan la
-app. En la primera feria es la misma persona.
+app. En la primera campaña es la misma persona.
 
-**El token de apiperu.dev** va en la ficha (ADR 0001 y 0004).
+**El token de apiperu.dev** va en el registro (ADR 0001 y 0004).
 
 **La subcategoría debe ser de la misma categoría.** En el cliente, el campo
 "SJ - Subcategoria" solo acepta subcategorías cuya "SJ Categoria" es la
@@ -99,7 +111,7 @@ el 01/10/2026. Se ve campo por campo en `docs/diseno/mockup-cliente.html`.
 | Comentarios | `comments` | `Creado desde App Venta Itinerante`: así se reconocen los clientes creados por la app, como la nota de la estimación (ADR 0005). San Jorge ya usa este campo para marcar el origen (PERSONAL, WHATSAPP) |
 | PE Generación Automática | `custentity_pe_crear_cliente_auto` | Desmarcado, siempre: marcado, el User Event de la localización vuelve a consultar la API y pisa los datos (ADR 0007) |
 
-**De la ficha de la feria** (sección 1): categoría (`category`), subcategoría
+**Del registro de la campaña** (sección 1): categoría (`category`), subcategoría
 (`custentity_sj_subcategoria`), nivel de precio (`pricelevel`), cuenta por
 cobrar (`receivablesaccount`) y representante de ventas (`salesrep`).
 
@@ -177,6 +189,9 @@ ni se crea nada. La app muestra sus datos y solo puede cambiar dos campos:
 | Correo electrónico | `email` | Igual |
 
 - Si la vendedora no cambia nada, el cliente no se modifica.
+- Nunca se tocan la lista de precios, el vendedor, la categoría, la
+  subcategoría, la cuenta por cobrar ni la dirección, aunque la campaña tenga
+  otros valores.
 - Si cambia alguno, la app avisa antes de guardar: muestra el dato anterior y
   el nuevo, con los botones "Revisar" y "Actualizar y continuar".
 - El dato anterior no se pierde: queda en las Notas del sistema del cliente,
@@ -184,7 +199,7 @@ ni se crea nada. La app muestra sus datos y solo puede cambiar dos campos:
   los clientes que la app ajustó.
 - Lo demás no se toca: categoría, subcategoría, nivel de precio, comentarios,
   dirección y vendedor quedan como están.
-- La estimación usa igual la lista de precios de la ficha (Itinerante), no la
+- La estimación usa igual la lista de precios del registro (Itinerante), no la
   del cliente.
 - No se usan contactos ni otros teléfonos: el formulario de San Jorge solo
   muestra "Teléfono" (los campos Celular y Teléfono alternativo están ocultos
@@ -193,7 +208,7 @@ ni se crea nada. La app muestra sus datos y solo puede cambiar dos campos:
 
 ## 4. Los precios
 
-Un solo precio por artículo, el de la lista de precios de la ficha (ADR 0003).
+Un solo precio por artículo, el de la lista de precios del registro (ADR 0003).
 
 Para mostrarlos en la tablet se leen con SuiteQL, con las mismas tablas de
 `consultarListaPrecios` del proyecto 38:
@@ -202,8 +217,8 @@ Para mostrarlos en la tablet se leen con SuiteQL, con las mismas tablas de
 SELECT i.id, i.itemid, ip.price
 FROM item i
 JOIN itemprice ip ON ip.item = i.id
-WHERE i.id IN (<artículos de la ficha>)
-  AND ip.pricelevel   = <lista de precios de la ficha>
+WHERE i.id IN (<artículos del registro>)
+  AND ip.pricelevel   = <lista de precios del registro>
   AND ip.currencypage = 1
   AND ip.isinactive   = 'F'
 ```
@@ -233,7 +248,7 @@ src/FileCabinet/SuiteScripts/SanJorge_SuiteScript/Interfaces Suitelet/App Venta 
     lib/SJ.Library.Helper.js             Log y errores (el mismo del Recorrido)
     template/venta-itinerante.html       La página: el mockup sin lo marcado MOCKUP y con datos reales
     template/logo.png                    El logo de San Jorge, para el PDF
-src/Objects/Records/customrecord_sj_conf_feria.xml
+src/Objects/Records/customrecord_sj_camp_venta_itin.xml
 src/Objects/Scripts/customscript_sj_sl_app_venta_itin.xml
 ```
 
@@ -241,33 +256,61 @@ src/Objects/Scripts/customscript_sj_sl_app_venta_itin.xml
 - La página sale tal cual del File Cabinet, sin FreeMarker, y pide todo por
   POST a la misma URL con `{ method: '...' }`. Responde
   `{ status, results }` o `{ status, err }`.
-- El despliegue se ejecuta como Administrador. Su audiencia son los dos roles
-  que tiene Daniela Saenz en Producción: "SJ - Vendedor"
+- El despliegue se ejecuta como Administrador. Su audiencia son Administrador
+  y los dos roles que tiene Daniela Saenz en Producción: "SJ - Vendedor"
   (`customrole_sj_vendedor`) y "SJ - Director de Ventas"
   (`customrole_sj_director_de_ventas`). Quien entre sin estar en los Usuarios
-  de una feria ve "Usuario sin feria asignada".
+  de una campaña ve "Usuario sin campaña asignada".
+- El logo (`template/logo.png`) es solo para el PDF. La barra de la app no
+  lleva logo, igual que la PWA y el mockup aprobado (28/11/2026).
 
-### 5.2 El record `customrecord_sj_conf_feria`
+**Cómo se despliega** (aprendido el 28/11/2026):
 
-Usa el nombre y el inactivo estándar. Campos:
+- `src/manifest.xml` declara como dependencias los objetos personalizados que
+  el proyecto usa pero no crea: `customrecord_sj_subcategoria`,
+  `customrole_sj_vendedor` y `customrole_sj_director_de_ventas`. Las listas
+  estándar (Ubicación, Departamento, Nivel de precio, Empleado, Categoría de
+  cliente, Cuenta, Artículo) no van: el XML las nombra con números fijos.
+- **No correr `suitecloud project:adddependencies`.** No detecta los roles
+  porque van juntos en la audiencia (`ADMINISTRATOR|[scriptid=…]|…`) y, al
+  rehacer el manifest, los borra. Sin ellos el despliegue falla con "Falta la
+  referencia al objeto".
+- Los roles no se importan al proyecto: cada despliegue volvería a escribir
+  sus permisos completos, y los usan 28 empleados.
+- `src/deploy.xml` sube solo `~/FileCabinet/SuiteScripts/*`. Las carpetas
+  vacías que crea suitecloud (`Web Site Hosting Files`, `Templates`) ya
+  existen en NetSuite y hacían fallar el despliegue.
+- La audiencia con los roles se puso en NetSuite y el XML del script se volvió
+  a descargar, así que el repositorio y Producción coinciden.
 
-| Campo | ID | Tipo |
-|---|---|---|
-| Vigencia desde | `custrecord_sj_cf_desde` | Fecha |
-| Vigencia hasta | `custrecord_sj_cf_hasta` | Fecha |
-| Almacén de salida | `custrecord_sj_cf_almacen` | Lista: Ubicación |
-| Departamento | `custrecord_sj_cf_departamento` | Lista: Departamento |
-| Vigencia de la cotización (días) | `custrecord_sj_cf_dias_vigencia` | Entero |
-| Lista de precios | `custrecord_sj_cf_lista_precios` | Lista: Nivel de precio |
-| Vendedor asignado | `custrecord_sj_cf_vendedor` | Lista: Empleado |
-| Categoría del cliente nuevo | `custrecord_sj_cf_categoria` | Lista: Categoría de cliente |
-| Subcategoría del cliente nuevo | `custrecord_sj_cf_subcategoria` | Lista: SJ - Subcategoria |
-| Cuenta por cobrar | `custrecord_sj_cf_cuenta_cobrar` | Lista: Cuenta |
-| Artículos | `custrecord_sj_cf_articulos` | Selección múltiple: Artículo |
-| Usuarios | `custrecord_sj_cf_usuarios` | Selección múltiple: Empleado |
-| Correo obligatorio | `custrecord_sj_cf_correo_oblig` | Check |
-| Bloquear RUC no activo o no habido | `custrecord_sj_cf_bloquear_ruc` | Check |
-| Token de apiperu.dev | `custrecord_sj_cf_token_apiperu` | Texto |
+### 5.2 El record `customrecord_sj_camp_venta_itin`
+
+Usa el nombre y el inactivo estándar. Campos (las listas se comprobaron en
+Producción el 28/11/2026, después del primer despliegue):
+
+| Campo | ID | Tipo | Subficha |
+|---|---|---|---|
+| Vigencia desde | `custrecord_sj_cvi_desde` | Fecha | App |
+| Vigencia hasta | `custrecord_sj_cvi_hasta` | Fecha | App |
+| Almacén de salida | `custrecord_sj_cvi_almacen` | Lista: Ubicación | Estimación |
+| Departamento | `custrecord_sj_cvi_departamento` | Lista: Departamento | Estimación |
+| Vigencia de la cotización (días) | `custrecord_sj_cvi_dias_vigencia` | Entero | Estimación |
+| Lista de precios | `custrecord_sj_cvi_lista_precios` | Lista: Nivel de precio | Estimación y cliente |
+| Vendedor asignado | `custrecord_sj_cvi_vendedor` | Lista: Empleado | Estimación y cliente |
+| Categoría | `custrecord_sj_cvi_categoria` | Lista: Categoría de cliente | Cliente |
+| Subcategoría | `custrecord_sj_cvi_subcategoria` | Lista: SJ - Subcategoria | Cliente |
+| Cuenta por cobrar | `custrecord_sj_cvi_cuenta_cobrar` | Lista: Cuenta | Cliente |
+| Artículos | `custrecord_sj_cvi_articulos` | Selección múltiple: Artículo | App |
+| Usuarios | `custrecord_sj_cvi_usuarios` | Selección múltiple: Empleado | App |
+| Correo obligatorio | `custrecord_sj_cvi_correo_oblig` | Check | App |
+| Bloquear RUC no activo o no habido | `custrecord_sj_cvi_bloquear_ruc` | Check | App |
+| Token de apiperu.dev | `custrecord_sj_cvi_token_apiperu` | Texto | App |
+
+Las subfichas son parte del record (`<subtabs>` en el XML: `tab_sj_cvi_app`,
+`tab_sj_cvi_estimacion`, `tab_sj_cvi_cliente`, `tab_sj_cvi_est_cliente`), no
+un formulario personalizado: se despliegan con el proyecto. Las etiquetas son
+cortas ("Categoría", no "Categoría del cliente nuevo"); que solo aplican al
+cliente nuevo lo dice la subficha y la ayuda del campo.
 
 El token nunca viaja a la tablet: solo lo lee el Suitelet.
 
@@ -275,18 +318,18 @@ El token nunca viaja a la tablet: solo lo lee el Suitelet.
 
 | Método | Recibe | Hace y devuelve |
 |---|---|---|
-| `getFerias` | | Las ferias activas y vigentes hoy donde está el usuario |
-| `getInicio` | `feria_id` | Datos de la feria (sin token), los artículos con precio, unidad e imagen, y las cotizaciones de hoy |
+| `getCampanas` | | Las campañas activas y vigentes hoy donde está el usuario |
+| `getInicio` | `campana_id` | Datos de la campaña (sin token), los artículos con precio, unidad e imagen, y las cotizaciones de hoy |
 | `getUbigeos` | | La lista PE Ubigeo (id, código, nombre). Se pide una vez, al necesitar el distrito |
-| `buscarCliente` | `feria_id`, `documento` | Busca en NetSuite. Si no está, consulta apiperu.dev y devuelve nombre, dirección, ubigeo, estado y condición |
-| `crearCliente` | `feria_id` y los datos de la pantalla | Crea el cliente y su dirección (sección 3). Vuelve a buscar el documento antes, para no duplicar |
+| `buscarCliente` | `campana_id`, `documento` | Busca en NetSuite. Si no está, consulta apiperu.dev y devuelve nombre, dirección, ubigeo, estado y condición |
+| `crearCliente` | `campana_id` y los datos de la pantalla | Crea el cliente y su dirección (sección 3). Vuelve a buscar el documento antes, para no duplicar |
 | `actualizarCliente` | `cliente_id`, `celular`, `correo` | Cambia solo Teléfono y Correo electrónico |
-| `crearEstimacion` | `feria_id`, `cliente_id`, `lineas` (artículo y cantidad) | Crea la estimación (sección 2) y devuelve número, líneas y totales como quedaron en NetSuite |
-| `getCotizaciones` | `feria_id`, `fecha` (hoy o todas) | Las estimaciones con la nota de la app |
+| `crearEstimacion` | `campana_id`, `cliente_id`, `lineas` (artículo y cantidad) | Crea la estimación (sección 2) y devuelve número, líneas y totales como quedaron en NetSuite |
+| `getCotizaciones` | `campana_id`, `fecha` (hoy o todas) | Las estimaciones con la nota de la app |
 | `getCotizacion` | `id` | Una estimación con sus líneas, para volver a generar el PDF |
 
-El servidor valida todo otra vez: usuario en la feria, artículos de la
-feria, cantidades, RUC bloqueado y correo obligatorio. El precio nunca llega
+El servidor valida todo otra vez: usuario en la campaña, artículos de la
+campaña, cantidades, RUC bloqueado y correo obligatorio. El precio nunca llega
 desde la tablet: lo pone NetSuite con el nivel de precio.
 
 ### 5.4 La página
@@ -316,7 +359,7 @@ Cada paso termina con un despliegue de Ernesto y una prueba en Producción.
 
 | # | Qué se construye | Qué se prueba |
 |---|---|---|
-| 1 | Record, objeto del script, Suitelet con `getFerias` y `getInicio`, y la página con el paso 2 | Ernesto crea la ficha "Feria SJ 2026". La página abre en NetSuite y muestra los 8 artículos con su precio |
+| 1 | Record, objeto del script, Suitelet con `getCampanas` y `getInicio`, y la página con el paso 2 | Ernesto crea el registro "Feria SJ 2026". La página abre en NetSuite y muestra los 8 artículos con su precio |
 | 2 | `buscarCliente` y `getUbigeos`, con el paso 1 completo en pantalla | Cliente existente; RUC y DNI nuevos; que apiperu.dev responda desde el Suitelet y traiga el ubigeo |
 | 3 | `crearCliente` y `actualizarCliente` | Primer cliente de prueba: código, estado, moneda, condiciones, código recaudador, dirección con ubigeo, etiqueta y destinatario. Cambio de teléfono en las Notas del sistema |
 

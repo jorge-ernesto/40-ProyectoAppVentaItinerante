@@ -5,8 +5,35 @@ Formato según [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 Este proyecto no lleva número de versión. Las entradas van por fecha, la más
 reciente arriba.
 
-**Hasta hoy no hay nada desplegado en NetSuite:** el proyecto está en
-definición.
+**Desde el 28/11/2026 está desplegado en Producción el paso 1** (record,
+Suitelet y página).
+
+
+## 2026-11-28
+
+### Agregado
+
+- Paso 1 del desarrollo, desplegado en Producción: el record de la campaña, el
+  Suitelet con `getCampanas`, `getInicio` y `getCotizaciones`, la página
+  (`template/venta-itinerante.html`, del mockup aprobado), las librerías y el
+  logo. Ernesto creó el registro "Feria SJ 2026".
+- Subfichas en el registro de la campaña: "App", "Estimación", "Cliente" y
+  "Estimación y cliente", según dónde usa la app cada campo.
+
+### Cambiado
+
+- Etiquetas del registro: "Categoría" y "Subcategoría" en lugar de "... del
+  cliente nuevo"; la subficha "Cliente" y la ayuda ya dicen que solo aplican
+  al cliente nuevo.
+- `manifest.xml` declara como dependencias los roles "SJ - Vendedor" y "SJ -
+  Director de Ventas". No se corre `adddependencies` porque los borra.
+- `deploy.xml` sube solo `FileCabinet/SuiteScripts`.
+
+- "Feria" pasa a llamarse "campaña" en todo el proyecto, porque es más
+  general. El record es `customrecord_sj_camp_venta_itin` ("SJ Campaña Venta
+  Itinerante") y sus campos `custrecord_sj_cvi_*`. Cada registro puede
+  llamarse como San Jorge quiera; el primero, "Feria SJ 2026".
+- El ADR 0001 se renombró a `0001-configuracion-en-un-record-por-campana.md`.
 
 
 ## 2026-11-27

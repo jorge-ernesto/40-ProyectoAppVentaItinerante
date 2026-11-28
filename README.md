@@ -41,14 +41,14 @@ Además, un **listado de las estimaciones** creadas desde la app.
 
 | Origen | Qué pone |
 |---|---|
-| **Ficha de la feria** (record de configuración) | Almacén, departamento, lista de precios, días de vigencia, vendedor asignado, categoría y subcategoría del cliente, cuenta por cobrar, artículos, usuarios y token de apiperu.dev |
+| **Registro de la campaña** (record de configuración) | Almacén, departamento, lista de precios, días de vigencia, vendedor asignado, categoría y subcategoría del cliente, cuenta por cobrar, artículos, usuarios y token de apiperu.dev |
 | **Fijo en el código** | Subsidiaria, nota de la estimación, código de impuesto y, en el cliente nuevo, país, método de pago, documentos electrónicos y PE Generación Automática desmarcado |
 | **La vendedora, en la tablet** | Cliente, celular, correo, artículos y cantidades; con DNI, también la dirección y el distrito |
 | **apiperu.dev** | Nombre o razón social y dirección del cliente nuevo |
 | **NetSuite, solo** | En la estimación: número, fecha, precio de cada línea, unidad, importes, IGV y totales. En el cliente: estado, moneda, términos, ID y códigos |
 
 Se ve campo por campo en los tres mockups de `docs/diseno/`. El detalle de la
-ficha y de los valores fijos está en
+registro y de los valores fijos está en
 `docs/specs/001-app-venta-itinerante/plan.md`.
 
 
@@ -122,7 +122,7 @@ Los despliegues los hace Ernesto.
 
 | | |
 |---|---|
-| [mockup-record-configuracion.html](docs/diseno/mockup-record-configuracion.html) | La ficha de la feria como se vería en NetSuite, con el uso de cada campo |
+| [mockup-record-configuracion.html](docs/diseno/mockup-record-configuracion.html) | El registro de la campaña como se vería en NetSuite, con el uso de cada campo |
 | [mockup-estimacion.html](docs/diseno/mockup-estimacion.html) | La estimación, con cada campo marcado según de dónde sale |
 | [mockup-cliente.html](docs/diseno/mockup-cliente.html) | El cliente nuevo, con cada campo marcado según de dónde sale |
 
@@ -131,7 +131,7 @@ Los despliegues los hace Ernesto.
 
 | | |
 |---|---|
-| [0001](docs/adr/0001-configuracion-en-un-record-por-feria.md) | La configuración va en un record por feria, sin pantalla propia |
+| [0001](docs/adr/0001-configuracion-en-un-record-por-campana.md) | La configuración va en un record por campaña, sin pantalla propia |
 | [0002](docs/adr/0002-pdf-con-jspdf-en-la-tablet.md) | El PDF se genera con jsPDF en la tablet |
 | [0003](docs/adr/0003-un-solo-precio-de-la-lista-itinerante.md) | Un solo precio, el de la lista Itinerante |
 | [0004](docs/adr/0004-se-reutiliza-apiperu.md) | Para RUC y DNI se reutiliza apiperu.dev |

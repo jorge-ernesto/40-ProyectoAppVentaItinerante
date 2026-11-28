@@ -51,7 +51,7 @@ La app solo pone lo que NetSuite no pone solo:
   pago y Paquete de documentos electrónicos, que son obligatorios, vienen
   vacíos y tienen el mismo valor en todos los clientes; y **PE Generación
   Automática, siempre desmarcado**.
-- **De la ficha de la feria:** categoría, nivel de precio, cuenta por cobrar y
+- **Del registro de la campaña:** categoría, nivel de precio, cuenta por cobrar y
   representante de ventas, que son los que tiene la mayoría de los clientes; y
   la **subcategoría**, que pidió San Jorge en la reunión del 27/11/2026
   (ITINERANTE, id 42, ligada a la categoría 15 INSTITUCIONALES).
@@ -81,7 +81,7 @@ clientes recientes**. La lista completa, con los números, está al final de
 
 ## Consecuencias
 
-- **"Términos" y "Zona de venta" salen de la ficha de la feria**: el cliente
+- **"Términos" y "Zona de venta" salen del registro de la campaña**: el cliente
   nace con CONTADO por defecto y la zona no la tiene la mayoría.
 - El tipo de registro queda en "Estandar", no en "Nuevo" como pedía el
   documento funcional.
