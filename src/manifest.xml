@@ -1,4 +1,24 @@
 <manifest projecttype="ACCOUNTCUSTOMIZATION">
   <projectname>40-ProyectoAppVentaItinerante</projectname>
   <frameworkversion>1.0</frameworkversion>
+  <dependencies>
+    <features>
+      <feature required="false">MULTILANGUAGE</feature>
+      <feature required="true">LOCATIONS</feature>
+      <feature required="true">SERVERSIDESCRIPTING</feature>
+      <feature required="true">DEPARTMENTS</feature>
+      <feature required="true">ACCOUNTING</feature>
+      <feature required="false">CRM</feature>
+      <feature required="false">CUSTOMSEGMENTS</feature>
+      <feature required="false">EXTREMELIST</feature>
+      <feature required="true">MULTPRICE</feature>
+      <feature required="false">MAILMERGE</feature>
+      <feature required="true">CUSTOMRECORDS</feature>
+    </features>
+    <objects>
+      <object>customrecord_sj_subcategoria</object>
+      <object>customrole_sj_vendedor</object>
+      <object>customrole_sj_director_de_ventas</object>
+    </objects>
+  </dependencies>
 </manifest>

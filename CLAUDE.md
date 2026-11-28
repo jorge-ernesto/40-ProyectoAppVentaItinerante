@@ -153,7 +153,7 @@ Las preguntas para San Jorge se escriben así: un título corto en forma de
 pregunta y debajo una o dos líneas de contexto.
 
 En los mockups se usan **solo cuatro marcas**: RECORD DE CONFIGURACIÓN (el
-record de la feria), FIJO EN EL CÓDIGO, TABLET (lo elige la vendedora en la
+record de la campaña), FIJO EN EL CÓDIGO, TABLET (lo elige la vendedora en la
 tablet) y NETSUITE (lo pone NetSuite solo). No se agregan más. En el mockup
 del record cada campo dice dónde se usa: ESTIMACIÓN, CLIENTE, AMBOS o APP. Dentro de TABLET se
 aclara entre paréntesis "(API)" si lo trae apiperu.dev y "(regla)" si el
@@ -161,7 +161,7 @@ código lo decide según el documento. **NETSUITE solo se pone a lo que se
 comprobó en el navegador que se llena solo.**
 
 Nombres que se usan: **"plantilla PDF"** es el diseño de cotización que mandó
-San Jorge; **"ficha de la feria"** es el record de configuración.
+San Jorge; **"registro de la campaña"** es el record de configuración.
 
 Los campos se nombran **como se ven en la pantalla de NetSuite** (por ejemplo
 "Provincia", no "Ciudad"); el id interno (`city`) va al lado, solo para el

@@ -128,21 +128,21 @@
                     <li class="nav-item"><a class="nav-link active text-nowrap" href="#" data-ir="venta">Nueva venta</a></li>
                     <li class="nav-item"><a class="nav-link text-nowrap" href="#" data-ir="listado">Cotizaciones</a></li>
                 </ul>
-                <!-- La feria y la usuaria en un desplegable, como "Tema" en la PWA: asi la barra
+                <!-- La campaña y la usuaria en un desplegable, como "Tema" en la PWA: asi la barra
                     mide 56 px, igual que la PWA y el Recorrido, y no se parte en la tablet vertical -->
-                <div class="dropdown my-2 my-md-0 d-none" id="nav-feria-caja">
+                <div class="dropdown my-2 my-md-0 d-none" id="nav-campana-caja">
                     <button class="btn btn-sm btn-outline-light dropdown-toggle text-truncate" style="max-width: 260px"
-                        type="button" data-bs-toggle="dropdown" id="nav-feria"></button>
+                        type="button" data-bs-toggle="dropdown" id="nav-campana"></button>
                     <ul class="dropdown-menu dropdown-menu-md-end" data-bs-theme="light" style="min-width: 19rem">
-                        <li><h6 class="dropdown-header">Feria</h6></li>
-                        <li><span class="dropdown-item-text" id="nav-feria-nombre"></span></li>
+                        <li><h6 class="dropdown-header">Campaña</h6></li>
+                        <li><span class="dropdown-item-text" id="nav-campana-nombre"></span></li>
                         <li><span class="dropdown-item-text small text-secondary" id="nav-almacen"></span></li>
                         <li><hr class="dropdown-divider"></li>
                         <li><h6 class="dropdown-header">Usuaria</h6></li>
                         <li><span class="dropdown-item-text small">E-1619 DANIELA VALERIA SAENZ PERALTA</span></li>
-                        <li class="d-none" data-varias-ferias><hr class="dropdown-divider"></li>
-                        <li class="d-none" data-varias-ferias><button class="dropdown-item" type="button"
-                                id="nav-cambiar">Cambiar de feria</button></li>
+                        <li class="d-none" data-varias-campanas><hr class="dropdown-divider"></li>
+                        <li class="d-none" data-varias-campanas><button class="dropdown-item" type="button"
+                                id="nav-cambiar">Cambiar de campaña</button></li>
                     </ul>
                 </div>
             </div>
@@ -151,11 +151,11 @@
 
     <div class="container py-3" style="max-width: 1240px" id="app">
 
-        <!-- Sin feria asignada -->
-        <div class="alert alert-warning d-none" id="sin-feria">
-            <h1 class="h5">Usuario sin feria asignada</h1>
-            <p class="mb-0">E-1619 DANIELA VALERIA SAENZ PERALTA no esta en los usuarios de ninguna feria activa y
-                vigente hoy. Pide al administrador que te agregue en el registro <b>SJ Feria Itinerante</b>.</p>
+        <!-- Sin campaña asignada -->
+        <div class="alert alert-warning d-none" id="sin-campana">
+            <h1 class="h5">Usuario sin campaña asignada</h1>
+            <p class="mb-0">E-1619 DANIELA VALERIA SAENZ PERALTA no esta en los usuarios de ninguna campaña activa y
+                vigente hoy. Pide al administrador que te agregue en el registro <b>SJ Campaña Venta Itinerante</b>.</p>
         </div>
 
         <!-- ================= VENTA ================= -->
@@ -486,7 +486,7 @@
                         <label class="form-label fw-semibold" for="filtro-fecha">Fecha</label>
                         <select class="form-select" id="filtro-fecha">
                             <option value="hoy">Hoy</option>
-                            <option value="todas">Toda la feria</option>
+                            <option value="todas">Toda la campaña</option>
                         </select>
                     </div>
                     <div class="flex-fill">
@@ -500,15 +500,15 @@
         </div>
     </div>
 
-    <!-- ===== Modal: elegir feria (si el usuario esta en 2 o mas) ===== -->
-    <div class="modal fade" id="modal-feria" tabindex="-1" data-bs-backdrop="static">
+    <!-- ===== Modal: elegir campaña (si el usuario esta en 2 o mas) ===== -->
+    <div class="modal fade" id="modal-campana" tabindex="-1" data-bs-backdrop="static">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h1 class="modal-title fs-5">¿En que feria estas hoy?</h1>
+                    <h1 class="modal-title fs-5">¿En que campaña estas hoy?</h1>
                 </div>
                 <div class="modal-body">
-                    <div class="list-group" id="ferias"></div>
+                    <div class="list-group" id="campanas"></div>
                 </div>
             </div>
         </div>
@@ -569,7 +569,7 @@
                         <tr><th>De la tablet</th><td>Documento, Nro. de registro de IVA (el mismo documento), celular en Telefono con +51, correo</td></tr>
                         <tr><th>De apiperu.dev</th><td>Nombre o razon social, PE Nombre legal, direccion y codigo de ubigeo (con RUC)</td></tr>
                         <tr><th>Regla del codigo</th><td>Tipo, PE Tipo persona y PE Tipo documento segun RUC 20, RUC 10 o DNI</td></tr>
-                        <tr><th>Record de la feria</th><td>Categoria INSTITUCIONALES, subcategoria ITINERANTE, nivel de precio Itinerante, cuentas a cobrar 1213101, representante de ventas</td></tr>
+                        <tr><th>Record de la campaña</th><td>Categoria INSTITUCIONALES, subcategoria ITINERANTE, nivel de precio Itinerante, cuentas a cobrar 1213101, representante de ventas</td></tr>
                         <tr><th>Fijo en el codigo</th><td>Comentarios "Creado desde App Venta Itinerante", subsidiaria, PE Pais entidad, PE Metodo de pago, paquete de documentos electronicos, PE Generacion automatica desmarcado; en la direccion, pais Peru y envio y facturacion predeterminados</td></tr>
                         <tr><th>Direccion (pestana Direccion)</th><td>Direccion 1, PE Ubigeo, PE Cod Ubigeo, PE Departamento, Provincia, PE Distrito. Con DNI, la vendedora escribe la direccion y elige el distrito</td></tr>
                         <tr><th>Lo pone NetSuite</th><td>ID C-documento, estado, moneda, condiciones CONTADO, tipo de registro, PE Codigo recaudador</td></tr>
@@ -591,7 +591,7 @@
                     <p>El detalle campo por campo esta en <code>mockup-estimacion.html</code>.</p>
                     <table class="table table-sm">
                         <tr><th>De la tablet</th><td>Cliente; en cada linea, articulo y cantidad</td></tr>
-                        <tr><th>Record de la feria</th><td>Caduca = hoy + 15 dias, ubicacion LIMA : ADM - LAVICTORIA, departamento Comercial : Moderno, equipo de ventas (Daniela Saenz); en cada linea, nivel de precio Itinerante y ubicacion</td></tr>
+                        <tr><th>Record de la campaña</th><td>Caduca = hoy + 15 dias, ubicacion LIMA : ADM - LAVICTORIA, departamento Comercial : Moderno, equipo de ventas (Daniela Saenz); en cada linea, nivel de precio Itinerante y ubicacion</td></tr>
                         <tr><th>Fijo en el codigo</th><td>Subsidiaria, nota "Creado desde App Venta Itinerante"; en cada linea, codigo de impuesto IGV_PE:S-PE</td></tr>
                         <tr><th>Lo pone NetSuite</th><td>Numero, fecha, estado, probabilidad, unidades, tarifa, importes y totales</td></tr>
                     </table>
@@ -609,12 +609,12 @@
         </div>
         <div class="offcanvas-body small">
             <p class="text-secondary">Esto no esta en la app: sirve para ver como responde segun el record de la
-                feria y apiperu.dev.</p>
-            <label class="form-label fw-semibold" for="sim-ferias">Ferias del usuario</label>
-            <select class="form-select mb-3" id="sim-ferias">
-                <option value="1">Una feria: entra directo</option>
-                <option value="2">Dos ferias: pregunta en cual esta</option>
-                <option value="0">Ninguna: "Usuario sin feria asignada"</option>
+                campaña y apiperu.dev.</p>
+            <label class="form-label fw-semibold" for="sim-campanas">Campañas del usuario</label>
+            <select class="form-select mb-3" id="sim-campanas">
+                <option value="1">Una campaña: entra directo</option>
+                <option value="2">Dos campañas: pregunta en cual esta</option>
+                <option value="0">Ninguna: "Usuario sin campaña asignada"</option>
             </select>
             <div class="form-check form-switch mb-2">
                 <input class="form-check-input" type="checkbox" id="sim-correo">
@@ -676,13 +676,13 @@
            al mismo Suitelet, como en App Pedidos Recorrido.
            ============================================================ */
 
-        /** Las ferias del usuario (record SJ Feria Itinerante). */
-        const FERIAS = [
+        /** Las campañas del usuario (record SJ Campaña Venta Itinerante). */
+        const CAMPANAS = [
             { id: 1, nombre: 'Feria SJ 2026', almacen: 'LIMA : ADM - LAVICTORIA', vigencia: 15 },
             { id: 2, nombre: 'Feria SJ 2026 - Trujillo (ejemplo)', almacen: 'TRUJILLO : ALMACEN (ejemplo)', vigencia: 15 }
         ];
 
-        /** Los 8 articulos de la feria, con su tarifa sin IGV de la lista Itinerante (14). */
+        /** Los 8 articulos de la campaña, con su tarifa sin IGV de la lista Itinerante (14). */
         const ARTICULOS = [
             { id: 7624, codigo: '0105016', nombre: 'PANETON EN CAJA-CAJA 900 GR X 6 UNID. SAN JORGE', unidad: 'CAJA', tarifa: 96.61016949 },
             { id: 7622, codigo: '0105008', nombre: 'PANETON EN BOLSA-CAJA X 6 X 900 GR SAN JORGE', unidad: 'CAJA', tarifa: 81.3559322 },
@@ -766,8 +766,8 @@
         const masDias = (d) => new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima' })
             .format(new Date(Date.now() + d * 86400000));
 
-        const sim = { ferias: '1', correo: false, bloquear: true, api: false };
-        let feria = null;
+        const sim = { campanas: '1', correo: false, bloquear: true, api: false };
+        let campana = null;
         let siguiente = 124;
         let S = nuevoEstado();
 
@@ -844,37 +844,37 @@
            FERIA
            ============================================================ */
 
-        function elegirFeria() {
-            const cuantas = Number(sim.ferias);
-            $('#sin-feria').classList.toggle('d-none', cuantas !== 0);
+        function elegirCampana() {
+            const cuantas = Number(sim.campanas);
+            $('#sin-campana').classList.toggle('d-none', cuantas !== 0);
             $('#vista-venta').classList.toggle('d-none', cuantas === 0);
             $('#vista-listado').classList.add('d-none');
             $$('[data-ir]').forEach((a) => a.classList.toggle('disabled', cuantas === 0));
-            $$('[data-varias-ferias]').forEach((li) => li.classList.toggle('d-none', cuantas < 2));
-            if (cuantas === 0) { feria = null; $('#nav-feria-caja').classList.add('d-none'); return; }
-            if (cuantas === 1) { usarFeria(FERIAS[0]); return; }
-            // Detras del modal queda la venta vacia, sin feria
+            $$('[data-varias-campanas]').forEach((li) => li.classList.toggle('d-none', cuantas < 2));
+            if (cuantas === 0) { campana = null; $('#nav-campana-caja').classList.add('d-none'); return; }
+            if (cuantas === 1) { usarCampana(CAMPANAS[0]); return; }
+            // Detras del modal queda la venta vacia, sin campaña
             S = nuevoEstado();
             $('#documento').value = '';
             ayudaDocumento();
             avisar('');
-            $('#nav-feria-caja').classList.add('d-none');
+            $('#nav-campana-caja').classList.add('d-none');
             vista('venta');
             mostrar('documento');
-            $('#ferias').innerHTML = FERIAS.map((f) => `
-                <button type="button" class="list-group-item list-group-item-action py-3" data-feria="${f.id}">
+            $('#campanas').innerHTML = CAMPANAS.map((f) => `
+                <button type="button" class="list-group-item list-group-item-action py-3" data-campana="${f.id}">
                     <span class="fw-semibold d-block">${esc(f.nombre)}</span>
                     <span class="text-secondary small">${esc(f.almacen)} · Lista Itinerante</span>
                 </button>`).join('');
-            bootstrap.Modal.getOrCreateInstance($('#modal-feria')).show();
+            bootstrap.Modal.getOrCreateInstance($('#modal-campana')).show();
         }
 
-        function usarFeria(f) {
-            feria = f;
-            $('#nav-feria').textContent = f.nombre;
-            $('#nav-feria-nombre').textContent = f.nombre;
+        function usarCampana(f) {
+            campana = f;
+            $('#nav-campana').textContent = f.nombre;
+            $('#nav-campana-nombre').textContent = f.nombre;
             $('#nav-almacen').textContent = `Almacen ${f.almacen} · Lista Itinerante`;
-            $('#nav-feria-caja').classList.remove('d-none');
+            $('#nav-campana-caja').classList.remove('d-none');
             S = nuevoEstado();
             $('#documento').value = '';
             ayudaDocumento();
@@ -883,13 +883,13 @@
             mostrar('documento');
         }
 
-        $('#nav-cambiar').addEventListener('click', elegirFeria);
+        $('#nav-cambiar').addEventListener('click', elegirCampana);
 
-        $('#ferias').addEventListener('click', (e) => {
-            const b = e.target.closest('[data-feria]');
+        $('#campanas').addEventListener('click', (e) => {
+            const b = e.target.closest('[data-campana]');
             if (!b) return;
-            bootstrap.Modal.getInstance($('#modal-feria')).hide();
-            usarFeria(FERIAS.find((f) => f.id === Number(b.dataset.feria)));
+            bootstrap.Modal.getInstance($('#modal-campana')).hide();
+            usarCampana(CAMPANAS.find((f) => f.id === Number(b.dataset.campana)));
         });
 
         /* ============================================================
@@ -1011,7 +1011,7 @@
                     ? `<div class="alert alert-success py-2">Datos de SUNAT · <span class="badge text-bg-success">${api.estado}</span>
                         <span class="badge text-bg-success">${api.condicion}</span></div>`
                     : `<div class="alert alert-danger">RUC <b>${esc(api.estado)}</b> · <b>${esc(api.condicion)}</b>.
-                        ${sim.bloquear ? 'No se puede crear el cliente: la feria bloquea los RUC que no estan activos y habidos.'
+                        ${sim.bloquear ? 'No se puede crear el cliente: la campaña bloquea los RUC que no estan activos y habidos.'
                             : 'Revisa con el cliente antes de seguir.'}</div>`;
                 const ub = UBIGEOS.find(([c]) => c === api.ubigeo);
                 $('#nv-nombre').value = api.nombre;
@@ -1055,7 +1055,7 @@
             if (!direccion) return avisar('Completa la direccion del cliente.');
             if (!UBIGEOS.some(([cod, n]) => `${n} (${cod})` === distrito)) return avisar('Elige el distrito de la lista.');
             if (!celularOk(celular)) return avisar('Ingresa un celular de 9 digitos que empiece en 9.');
-            if (!correoOk(correo)) return avisar(sim.correo && !correo ? 'El correo es obligatorio en esta feria.' : 'Revisa el correo.');
+            if (!correoOk(correo)) return avisar(sim.correo && !correo ? 'El correo es obligatorio en esta campaña.' : 'Revisa el correo.');
             if (!$('#nv-consentimiento').checked) return avisar('Falta la autorizacion de uso de datos.');
             avisar('');
             Object.assign(c, { nombre, celular, correo });
@@ -1069,7 +1069,7 @@
             const celular = $('#ex-celular').value;
             const correo = $('#ex-correo').value.trim();
             if (!celularOk(celular)) return avisar('Ingresa un celular de 9 digitos que empiece en 9.');
-            if (!correoOk(correo)) return avisar(sim.correo && !correo ? 'El correo es obligatorio en esta feria.' : 'Revisa el correo.');
+            if (!correoOk(correo)) return avisar(sim.correo && !correo ? 'El correo es obligatorio en esta campaña.' : 'Revisa el correo.');
             avisar('');
 
             // Si cambio el celular o el correo, se avisa antes de guardar: es un dato de NetSuite
@@ -1237,7 +1237,7 @@
         function pdfHtml(c) {
             const lineas = lineasDe(Object.fromEntries(c.lineas.map(([a, q]) => [a.id, q])));
             const t = totalesDe(lineas);
-            const vence = c.fecha === 'hoy' ? masDias(feria?.vigencia || 15) : '(fecha + 15 dias)';
+            const vence = c.fecha === 'hoy' ? masDias(campana?.vigencia || 15) : '(fecha + 15 dias)';
             return `
             <div class="bg-white shadow-sm mx-auto p-3 p-md-4 small" style="max-width: 640px; font-size: .8rem">
                 <div class="d-flex justify-content-between align-items-start border-bottom border-2 border-primary pb-2 mb-3">
@@ -1358,21 +1358,21 @@
             const b = e.target.closest('[data-accion]');
             if (b && ACCIONES[b.dataset.accion]) ACCIONES[b.dataset.accion]();
             const ir = e.target.closest('[data-ir]');
-            if (ir) { e.preventDefault(); if (feria) vista(ir.dataset.ir); }
+            if (ir) { e.preventDefault(); if (campana) vista(ir.dataset.ir); }
         });
 
         $('#sim-aplicar').addEventListener('click', () => {
-            sim.ferias = $('#sim-ferias').value;
+            sim.campanas = $('#sim-campanas').value;
             sim.correo = $('#sim-correo').checked;
             sim.bloquear = $('#sim-bloquear').checked;
             sim.api = $('#sim-api').checked;
             ponerImagenes($('#sim-imagenes').checked);
             pintarProductos();
             bootstrap.Offcanvas.getInstance($('#simulacion')).hide();
-            elegirFeria();
+            elegirCampana();
         });
 
-        elegirFeria();
+        elegirCampana();
     </script>
 </body>
 

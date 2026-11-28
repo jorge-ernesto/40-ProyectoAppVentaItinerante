@@ -48,7 +48,7 @@ Itinerante**, uno por artículo (Ernesto, 26/11/2026).
 **La imagen solo sirve para saber qué artículos se venden.** Sus precios no se
 usan.
 
-La lista de precios es un campo de la ficha de la feria (ADR 0001). El precio
+La lista de precios es un campo del registro de la campaña (ADR 0001). El precio
 se lee con SuiteQL de la tabla `itemprice`, igual que `consultarListaPrecios`
 del proyecto 38: esa tabla trae el precio completo, sin redondear a cinco
 decimales.

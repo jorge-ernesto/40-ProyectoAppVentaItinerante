@@ -1,6 +1,8 @@
-# 0001 - La configuración va en un record por feria, sin pantalla propia
+# 0001 - La configuración va en un record por campaña, sin pantalla propia
 
-Estado: aceptada (26/11/2026)
+Estado: aceptada (26/11/2026). El 28/11/2026 "feria" pasó a llamarse
+"campaña", que es más general: cada registro puede llamarse como San Jorge
+quiera, por ejemplo "Feria SJ 2026".
 
 
 ## Contexto
@@ -12,7 +14,7 @@ precios, la categoría del cliente, los artículos y los usuarios de tablet.
 Hacer esa pantalla dentro del Suitelet es lo más caro del prototipo: un
 formulario, guardar, validar y controlar permisos. El presupuesto es bajo.
 
-Las campañas son de todos los años, y puede haber más de una feria o almacén.
+Las campañas son de todos los años, y puede haber más de una campaña o almacén.
 
 
 ## Opciones que se vieron
@@ -22,13 +24,13 @@ Las campañas son de todos los años, y puede haber más de una feria o almacén
 | A | Pantalla propia en el Suitelet, como el prototipo | 1 a 2 días más de trabajo y más lugares donde fallar |
 | B | Todo fijo en el código o en parámetros del script | Cambiar el almacén o un artículo obliga a tocar el código o el despliegue |
 | C | Un record con solo 2 campos y el resto fijo | Demasiado rígido: lo que cambia cada año quedaría en el código |
-| D | **Un record de configuración por feria**, editado con el formulario estándar de NetSuite | El administrador lo edita en NetSuite, no en la app |
+| D | **Un record de configuración por campaña**, editado con el formulario estándar de NetSuite | El administrador lo edita en NetSuite, no en la app |
 
 
 ## Decisión
 
-**D.** Un record personalizado, `customrecord_sj_conf_feria` ("SJ Feria
-Itinerante"), con los mismos datos de la pantalla del prototipo. Es el mismo
+**D.** Un record personalizado, `customrecord_sj_camp_venta_itin` ("SJ Campaña
+Venta Itinerante"), con los mismos datos de la pantalla del prototipo. Es el mismo
 patrón de "Configuración App Pedidos por Vendedor" (`customrecord_sj_conf_app_ped_vend`).
 
 - **Va en el record lo que San Jorge puede querer cambiar** sin llamar a
@@ -43,15 +45,15 @@ patrón de "Configuración App Pedidos por Vendedor" (`customrecord_sj_conf_app_
   apiperu.dev" (decisión de Ernesto, 27/11/2026). No se escribe en el código
   ni en ningún documento.
 
-La app elige la ficha por el usuario que entra: busca las fichas activas y
-vigentes donde aparece. Si no está en ninguna, avisa; si está en una, entra;
-si está en varias, pregunta "¿En qué feria estás hoy?".
+La app elige el registro por el usuario que entra: busca los registros activos y
+vigentes donde aparece. Si no está en ninguno, avisa; si está en uno, entra;
+si está en varios, pregunta "¿En qué campaña estás hoy?".
 
 
 ## Consecuencias
 
 - No se programa ninguna pantalla de configuración.
-- Una feria nueva, otro año u otro almacén es crear otra ficha. No se toca el
+- Una campaña nueva, otro año u otro almacén es crear otro registro. No se toca el
   código.
 - El "orden", el "nombre en la tablet" y el "visible" de cada artículo del
   prototipo no existen: se muestra el nombre de NetSuite y, para ocultar un

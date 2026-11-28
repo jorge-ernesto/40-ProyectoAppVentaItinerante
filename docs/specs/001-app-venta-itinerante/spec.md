@@ -1,8 +1,9 @@
 # 001 - App de Venta Itinerante
 
-Estado (27/11/2026): **definida, lista para desarrollar.** Está decidido qué
-se hace, de dónde sale cada dato y cómo se ve (mockup aprobado). El plan de
-código está en `plan.md`, sección 5. Presupuesto: S/ 2,000; meta: el fin de
+Estado (28/11/2026): **en desarrollo.** Está decidido qué se hace, de dónde
+sale cada dato y cómo se ve (mockup aprobado). El plan de código está en
+`plan.md`, sección 5. El paso 1 está desplegado en Producción y el registro
+"Feria SJ 2026" está creado. Presupuesto: S/ 2,000; meta: el fin de
 semana del 28 y 29/11.
 
 Lo que pidió San Jorge está en `0 NOTAS/`: el documento funcional (25/11),
@@ -26,16 +27,19 @@ Un Suitelet de NetSuite para tablet, con Bootstrap, en tres pasos:
 
 1. **Cliente.** La vendedora escribe el RUC o el DNI.
    - Si el cliente existe en NetSuite, se muestran sus datos y puede corregir
-     el celular y el correo. La app avisa antes de guardar el cambio.
+     el celular y el correo. La app avisa antes de guardar el cambio. Es lo
+     único que se le cambia: su lista de precios, vendedor, categoría,
+     subcategoría, cuenta por cobrar y dirección quedan como están.
    - Si no existe, apiperu.dev trae el nombre o razón social y la dirección
      (ADR 0004). La vendedora agrega el celular, marca el consentimiento de
      uso de datos y se crea el cliente. Con DNI, además escribe la dirección
      y elige el distrito (ADR 0007).
-2. **Cotización.** Los artículos de la feria en tarjetas, con + y -. El precio
-   es el de la lista de precios de la feria, con IGV, y no se puede cambiar
+2. **Cotización.** Los artículos de la campaña en tarjetas, con + y -. El precio
+   es el de la lista de precios de la campaña, con IGV, y no se puede cambiar
    (ADR 0003). Se muestra la unidad de venta (ADR 0006) y la imagen del
-   artículo ("Item Display Image"). Siempre se cobra la lista de la feria,
-   sea cual sea el cliente.
+   artículo ("Item Display Image"). Siempre se cobra la lista de la campaña,
+   sea cual sea el cliente: se pone en las líneas de la estimación, no en el
+   cliente que ya existe.
 3. **Envío.** Se crea la estimación en NetSuite. La tablet genera el PDF con
    jsPDF y lo comparte por WhatsApp (ADR 0002).
 
@@ -43,7 +47,7 @@ Además:
 
 - **Listado de las estimaciones** creadas desde la app (pedido por San Jorge
   el 26/11). Se reconocen por su nota (ADR 0005).
-- **La ficha de la feria**: un record de configuración por feria, que edita el
+- **El registro de la campaña**: un record de configuración por campaña, que edita el
   administrador en NetSuite (ADR 0001).
 
 
@@ -51,7 +55,7 @@ Además:
 
 Está campo por campo en los mockups:
 
-- `docs/diseno/mockup-record-configuracion.html`: la ficha de la feria y para
+- `docs/diseno/mockup-record-configuracion.html`: el registro de la campaña y para
   qué se usa cada campo. Abajo, lo que queda fijo en el código.
 - `docs/diseno/mockup-estimacion.html`: la estimación, con cada campo marcado
   como RECORD DE CONFIGURACIÓN, FIJO EN EL CÓDIGO, TABLET o NETSUITE.
@@ -63,16 +67,34 @@ Está campo por campo en los mockups:
 La lista completa, con los IDs, está en `plan.md`.
 
 
-## La primera feria
+## El registro de la campaña en NetSuite
+
+El formulario del registro agrupa los campos en cuatro subfichas, según dónde
+los usa la app. Así quien configura una campaña sabe qué afecta cada campo:
+
+| Subficha | Campos | Dónde se usan |
+|---|---|---|
+| App | Vigencia desde y hasta, Artículos, Usuarios, Correo obligatorio, Bloquear RUC, Token de apiperu | En la tablet: qué campañas ve cada usuario, qué artículos y qué validaciones |
+| Estimación | Almacén de salida, Departamento, Vigencia de la cotización (días) | Solo en la estimación |
+| Cliente | Categoría, Subcategoría, Cuenta por cobrar | Solo al crear un cliente nuevo |
+| Estimación y cliente | Lista de precios, Vendedor asignado | En las líneas o el equipo de ventas de la estimación, y al crear un cliente nuevo |
+
+Los campos de "Cliente" y la parte de cliente de "Estimación y cliente" se
+aplican **solo al cliente nuevo**. Al cliente que ya existe no se le cambian;
+la ayuda de cada campo lo dice.
+
+
+## La primera campaña
 
 | | |
 |---|---|
-| Nombre | Feria SJ 2026 (provisional) |
+| Nombre | Feria SJ 2026 (provisional; creado en Producción el 28/11/2026) |
 | Almacén | `LIMA : ADM - LAVICTORIA` (322) |
 | Lista de precios | 14 Itinerante |
 | Vendedora y usuaria de la tablet | E-1619 Daniela Valeria Saenz Peralta. Por ahora solo ella |
-| Categoría del cliente nuevo | 15 INSTITUCIONALES |
-| Subcategoría del cliente nuevo | ITINERANTE (creada el 27/11/2026) |
+| Categoría (cliente nuevo) | 15 INSTITUCIONALES |
+| Subcategoría (cliente nuevo) | ITINERANTE (creada el 27/11/2026) |
+| Cuenta por cobrar (cliente nuevo) | 1213101 Lima |
 | Departamento de la estimación | `Comercial : Moderno` (235) |
 | Vigencia de la cotización | 15 días |
 | Artículos | Los 8 de la imagen de San Jorge |
