@@ -9,6 +9,40 @@ reciente arriba.
 definición.
 
 
+## 2026-11-27
+
+Reunión con San Jorge y revisión de la dirección y la subcategoría en
+Producción.
+
+### Cambiado
+
+- Datos de la reunión: departamento de la estimación `Comercial : Moderno`
+  (235), vigencia de la cotización 15 días, categoría 15 INSTITUCIONALES.
+- El token de apiperu.dev va en la ficha de la feria, ya no en un parámetro
+  del script (ADR 0001 y 0004).
+- La dirección del cliente lleva ubigeo en sus campos propios; con DNI la
+  vendedora elige el distrito (ADR 0007, `plan.md` sección 3).
+- Marcas de los mockups: RECORD DE CONFIGURACIÓN, FIJO EN EL CÓDIGO, TABLET y
+  NETSUITE. En la ficha, "Usuarios" en lugar de "Usuarios de tablet".
+- Los tres mockups de `docs/diseno/` se regeneraron con todo lo anterior.
+
+### Agregado
+
+- Cliente existente: la app actualiza Teléfono y Correo electrónico si la
+  vendedora los cambia; el dato anterior queda en las Notas del sistema
+  (`plan.md`, sección 3).
+- La app muestra la imagen de cada artículo, del campo "Item Display Image"
+  (`storedisplayimage`); sin imagen, un recuadro "Sin imagen".
+- Mockup de la app revisado en tablet horizontal y vertical, laptop y
+  celular: los 8 productos se ven sin bajar en la tablet.
+- El cliente nuevo lleva Comentarios = "Creado desde App Venta Itinerante",
+  fijo en el código, para reconocer los clientes creados por la app.
+- Mockup de la app en Bootstrap: `docs/diseno/mockup-app-venta-itinerante.html`.
+- Campo "Subcategoría del cliente nuevo" en la ficha de la feria.
+- En NetSuite (Producción): subcategoría ITINERANTE (id 42) en "SJ -
+  Subcategoria", ligada a la categoría 15. La guardó Ernesto.
+
+
 ## 2026-11-26
 
 Primer día: se leyó el material de San Jorge, se revisó NetSuite (solo
@@ -43,6 +77,14 @@ lectura) y se definió con Ernesto qué se hace.
 - Valores de la primera feria: almacén `LIMA : ADM - LAVICTORIA` (322),
   vendedora Daniela Saenz (E-1619), nombre provisional "Feria SJ 2026".
 
+### Cambiado
+
+- Cliente nuevo con lo mínimo indispensable (ADR 0007): fijos en el código
+  quedan solo 5 campos; estado, moneda, términos y tipo de registro los pone
+  NetSuite. "Términos" y "Zona de venta" salen de la ficha de la feria. El
+  celular va en "Teléfono" con `+51`. `plan.md` (sección 3) y
+  los mockups del cliente y del record de configuración, rehechos.
+
 ### Comprobado en NetSuite (solo lectura)
 
 - Los 8 artículos de la imagen existen y están activos; su código lleva un 0
@@ -53,3 +95,6 @@ lectura) y se definió con Ernesto qué se hace.
 - La función de estimaciones está habilitada en Producción, con 0
   estimaciones creadas.
 - Los artículos no tienen un campo "Presentación".
+- Formulario de cliente nuevo ("PE Cliente"), abierto sin guardar, y los 749
+  clientes creados desde el 01/10/2026: qué es obligatorio, qué viene por
+  defecto y qué se llena solo (ADR 0007).

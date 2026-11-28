@@ -41,11 +41,11 @@ Además, un **listado de las estimaciones** creadas desde la app.
 
 | Origen | Qué pone |
 |---|---|
-| **Ficha de la feria** (record de configuración) | Almacén, departamento, lista de precios, términos, días de vigencia, vendedor asignado, categoría del cliente, cuenta por cobrar, zona de venta, artículos y usuarios |
-| **Fijo en el código** | Subsidiaria, nota de la estimación, código de impuesto y los valores del cliente nuevo que nunca cambian |
-| **La vendedora, en la tablet** | Cliente, celular, correo, artículos y cantidades |
+| **Ficha de la feria** (record de configuración) | Almacén, departamento, lista de precios, días de vigencia, vendedor asignado, categoría y subcategoría del cliente, cuenta por cobrar, artículos, usuarios y token de apiperu.dev |
+| **Fijo en el código** | Subsidiaria, nota de la estimación, código de impuesto y, en el cliente nuevo, país, método de pago, documentos electrónicos y PE Generación Automática desmarcado |
+| **La vendedora, en la tablet** | Cliente, celular, correo, artículos y cantidades; con DNI, también la dirección y el distrito |
 | **apiperu.dev** | Nombre o razón social y dirección del cliente nuevo |
-| **NetSuite, solo** | Número, fecha, precio de cada línea, unidad, importes, IGV y totales |
+| **NetSuite, solo** | En la estimación: número, fecha, precio de cada línea, unidad, importes, IGV y totales. En el cliente: estado, moneda, términos, ID y códigos |
 
 Se ve campo por campo en los tres mockups de `docs/diseno/`. El detalle de la
 ficha y de los valores fijos está en
@@ -137,3 +137,4 @@ Los despliegues los hace Ernesto.
 | [0004](docs/adr/0004-se-reutiliza-apiperu.md) | Para RUC y DNI se reutiliza apiperu.dev |
 | [0005](docs/adr/0005-la-estimacion-se-identifica-por-la-nota.md) | Las estimaciones de la app se identifican por la nota |
 | [0006](docs/adr/0006-cantidad-y-unidad-en-lugar-de-planchas.md) | Cantidad y unidad en lugar de "Planchas" |
+| [0007](docs/adr/0007-cliente-nuevo-con-lo-minimo.md) | El cliente nuevo se crea con lo mínimo indispensable |

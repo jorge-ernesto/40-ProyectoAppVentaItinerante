@@ -44,3 +44,5 @@ en otro campo.
 - El listado de la app filtra por esa nota.
 - Si alguien cambia la nota de una estimación a mano, deja de aparecer en el
   listado.
+- Con la misma idea, el cliente nuevo lleva en Comentarios el mismo texto,
+  "Creado desde App Venta Itinerante" (27/11/2026, ADR 0007).

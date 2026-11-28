@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Venta Itinerante San Jorge</title>
+
+    <!-- Igual que App Pedidos Recorrido: Bootstrap desde el CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        /* El rojo de San Jorge, igual que en la PWA de App Pedidos: es el unico color escrito */
+        :root {
+            --sj-rojo-rgb: 221, 11, 21;
+            --sj-rojo: rgb(var(--sj-rojo-rgb));
+            --sj-rojo-hover: color-mix(in srgb, var(--sj-rojo) 85%, black);
+            --sj-rojo-activo: color-mix(in srgb, var(--sj-rojo) 80%, black);
+            --sj-rojo-claro: color-mix(in srgb, var(--sj-rojo) 50%, white);
+            --bs-primary: var(--sj-rojo);
+            --bs-primary-rgb: var(--sj-rojo-rgb);
+            --bs-link-color: var(--sj-rojo);
+            --bs-link-color-rgb: var(--sj-rojo-rgb);
+            --bs-link-hover-color: var(--sj-rojo-activo);
+        }
+
+        .btn-primary {
+            --bs-btn-bg: var(--sj-rojo);
+            --bs-btn-border-color: var(--sj-rojo);
+            --bs-btn-hover-bg: var(--sj-rojo-hover);
+            --bs-btn-hover-border-color: var(--sj-rojo-hover);
+            --bs-btn-active-bg: var(--sj-rojo-activo);
+            --bs-btn-active-border-color: var(--sj-rojo-activo);
+            --bs-btn-disabled-bg: var(--sj-rojo);
+            --bs-btn-disabled-border-color: var(--sj-rojo);
+            --bs-btn-focus-shadow-rgb: var(--sj-rojo-rgb);
+        }
+
+        .btn-outline-primary {
+            --bs-btn-color: var(--sj-rojo);
+            --bs-btn-border-color: var(--sj-rojo);
+            --bs-btn-hover-bg: var(--sj-rojo);
+            --bs-btn-hover-border-color: var(--sj-rojo);
+            --bs-btn-active-bg: var(--sj-rojo-activo);
+            --bs-btn-active-border-color: var(--sj-rojo-activo);
+            --bs-btn-focus-shadow-rgb: var(--sj-rojo-rgb);
+        }
+
+        .form-control:focus,
+        .form-select:focus,
+        .form-check-input:focus {
+            border-color: var(--sj-rojo-claro);
+            box-shadow: 0 0 0 .25rem rgba(var(--sj-rojo-rgb), .25);
+        }
+
+        .form-check-input:checked {
+            background-color: var(--sj-rojo);
+            border-color: var(--sj-rojo);
+        }
+
+        /* Con la barra del total abajo, el contenido y los avisos suben para no quedar tapados */
+        @media (max-width: 991.98px) {
+            body.con-barra {
+                padding-bottom: 90px;
+            }
+
+            body.con-barra #btn-ver-mockup {
+                bottom: 80px !important;
+            }
+
+            body.con-barra .toast-container {
+                bottom: 80px !important;
+            }
+        }
+
+        /* El nombre del articulo en 2 lineas como maximo, para que todas las tarjetas midan lo mismo.
+           El nombre completo sale al mantener el dedo (title) y en el resumen */
+        .nombre-2-lineas {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            min-height: 2.5em;
+        }
+
+        /* Solo del mockup: lo que no va en la app real se marca con borde punteado */
+        /* "Vista de la vendedora": se apaga todo lo que es solo del mockup */
+        body.vista-vendedora .solo-mockup,
+        body.vista-vendedora .solo-ejemplo {
+            display: none !important;
+        }
+
+        #btn-ver-mockup {
+            display: none;
+        }
+
+        body.vista-vendedora #btn-ver-mockup {
+            display: block;
+        }
+
+        .solo-mockup {
+            border: 2px dashed #6c757d !important;
+        }
+    </style>
+</head>
+
+<body class="bg-body-secondary">
+
+    <!-- ===== SOLO MOCKUP: barra que explica como se ve en NetSuite ===== -->
+    <div class="bg-dark text-white small py-1 px-3 d-flex flex-wrap gap-2 align-items-center solo-mockup">
+        <span class="badge text-bg-warning">MOCKUP</span>
+        <span>En NetSuite el Suitelet abre esta pagina sola, sin el menu de NetSuite, en la URL
+            <code class="text-warning text-break">6460294.app.netsuite.com/app/site/hosting/scriptlet.nl?script=...&amp;deploy=1</code></span>
+        <button class="btn btn-sm btn-outline-light ms-auto" type="button" data-bs-toggle="offcanvas"
+            data-bs-target="#simulacion">Simular escenarios</button>
+        <button class="btn btn-sm btn-warning" type="button" data-vista="vendedora">Ver como la vendedora</button>
+    </div>
+
+    <!-- ===== LA APP ===== -->
+    <nav class="navbar navbar-expand-md bg-primary" data-bs-theme="dark">
+        <div class="container-fluid">
+            <span class="navbar-brand mb-0">Venta Itinerante San Jorge</span>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="menu">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link active text-nowrap" href="#" data-ir="venta">Nueva venta</a></li>
+                    <li class="nav-item"><a class="nav-link text-nowrap" href="#" data-ir="listado">Cotizaciones</a></li>
+                </ul>
+                <!-- La feria y la usuaria en un desplegable, como "Tema" en la PWA: asi la barra
+                    mide 56 px, igual que la PWA y el Recorrido, y no se parte en la tablet vertical -->
+                <div class="dropdown my-2 my-md-0 d-none" id="nav-feria-caja">
+                    <button class="btn btn-sm btn-outline-light dropdown-toggle text-truncate" style="max-width: 260px"
+                        type="button" data-bs-toggle="dropdown" id="nav-feria"></button>
+                    <ul class="dropdown-menu dropdown-menu-md-end" data-bs-theme="light" style="min-width: 19rem">
+                        <li><h6 class="dropdown-header">Feria</h6></li>
+                        <li><span class="dropdown-item-text" id="nav-feria-nombre"></span></li>
+                        <li><span class="dropdown-item-text small text-secondary" id="nav-almacen"></span></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><h6 class="dropdown-header">Usuaria</h6></li>
+                        <li><span class="dropdown-item-text small">E-1619 DANIELA VALERIA SAENZ PERALTA</span></li>
+                        <li class="d-none" data-varias-ferias><hr class="dropdown-divider"></li>
+                        <li class="d-none" data-varias-ferias><button class="dropdown-item" type="button"
+                                id="nav-cambiar">Cambiar de feria</button></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container py-3" style="max-width: 1240px" id="app">
+
+        <!-- Sin feria asignada -->
+        <div class="alert alert-warning d-none" id="sin-feria">
+            <h1 class="h5">Usuario sin feria asignada</h1>
+            <p class="mb-0">E-1619 DANIELA VALERIA SAENZ PERALTA no esta en los usuarios de ninguna feria activa y
+                vigente hoy. Pide al administrador que te agregue en el registro <b>SJ Feria Itinerante</b>.</p>
+        </div>
+
+        <!-- ================= VENTA ================= -->
+        <div id="vista-venta">
+
+            <!-- Pasos -->
+            <ol class="list-group list-group-horizontal mb-3 shadow-sm" id="pasos">
+                <li class="list-group-item flex-fill text-center" data-paso="1">1. Cliente</li>
+                <li class="list-group-item flex-fill text-center" data-paso="2">2. Cotizacion</li>
+                <li class="list-group-item flex-fill text-center" data-paso="3">3. Envio</li>
+            </ol>
+
+            <div class="alert alert-danger d-none" id="aviso"></div>
+
+            <!-- ===== Paso 1: documento ===== -->
+            <section data-pantalla="documento">
+                <div class="row g-3">
+                    <div class="col-lg-7">
+                        <div class="card border-0 shadow-sm">
+                            <div class="card-body">
+                                <h1 class="h5">RUC o DNI del cliente</h1>
+                                <p class="text-secondary small">Busca primero en NetSuite. Si no existe, trae los datos
+                                    de SUNAT o RENIEC.</p>
+                                <input class="form-control form-control-lg text-center fs-3 font-monospace mb-1"
+                                    id="documento" inputmode="numeric" maxlength="11" placeholder="Ej. 20609360560"
+                                    autocomplete="off">
+                                <div class="form-text text-center mb-3" id="documento-ayuda">Toca los numeros o
+                                    escribe con el teclado</div>
+
+                                <!-- Teclado para la tablet -->
+                                <div class="row row-cols-3 g-2" id="teclado">
+                                    <div class="col"><button class="btn btn-light border btn-lg w-100 py-3" data-k="1">1</button></div>
+                                    <div class="col"><button class="btn btn-light border btn-lg w-100 py-3" data-k="2">2</button></div>
+                                    <div class="col"><button class="btn btn-light border btn-lg w-100 py-3" data-k="3">3</button></div>
+                                    <div class="col"><button class="btn btn-light border btn-lg w-100 py-3" data-k="4">4</button></div>
+                                    <div class="col"><button class="btn btn-light border btn-lg w-100 py-3" data-k="5">5</button></div>
+                                    <div class="col"><button class="btn btn-light border btn-lg w-100 py-3" data-k="6">6</button></div>
+                                    <div class="col"><button class="btn btn-light border btn-lg w-100 py-3" data-k="7">7</button></div>
+                                    <div class="col"><button class="btn btn-light border btn-lg w-100 py-3" data-k="8">8</button></div>
+                                    <div class="col"><button class="btn btn-light border btn-lg w-100 py-3" data-k="9">9</button></div>
+                                    <div class="col"><button class="btn btn-outline-secondary btn-lg w-100 py-3" data-k="borrar">Borrar</button></div>
+                                    <div class="col"><button class="btn btn-light border btn-lg w-100 py-3" data-k="0">0</button></div>
+                                    <div class="col"><button class="btn btn-primary btn-lg w-100 py-3" data-k="buscar">Buscar</button></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-5">
+                        <!-- SOLO MOCKUP: ejemplos -->
+                        <div class="card border-0 shadow-sm mb-3 solo-mockup">
+                            <div class="card-body">
+                                <h2 class="h6"><span class="badge text-bg-warning">MOCKUP</span> Probar con un ejemplo</h2>
+                                <div class="list-group list-group-flush small" id="ejemplos"></div>
+                            </div>
+                        </div>
+
+                        <div class="card border-0 shadow-sm">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h2 class="h6 mb-0">Cotizaciones de hoy</h2>
+                                    <a href="#" data-ir="listado" class="small">Ver todas</a>
+                                </div>
+                                <div class="list-group list-group-flush" id="hoy"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===== Buscando ===== -->
+            <section data-pantalla="cargando" class="text-center py-5">
+                <div class="spinner-border text-primary mb-3" role="status"></div>
+                <p class="text-secondary" id="cargando-texto">Buscando...</p>
+            </section>
+
+            <!-- ===== Paso 1: cliente existente ===== -->
+            <section data-pantalla="existente">
+                <div class="card border-0 shadow-sm mx-auto" style="max-width: 720px">
+                    <div class="card-body">
+                        <span class="badge text-bg-success mb-2">Cliente encontrado en NetSuite</span>
+                        <h1 class="h4" id="ex-nombre"></h1>
+                        <dl class="row small mb-3">
+                            <dt class="col-sm-4 text-secondary fw-normal">Documento</dt>
+                            <dd class="col-sm-8" id="ex-documento"></dd>
+                            <dt class="col-sm-4 text-secondary fw-normal">Tipo de persona</dt>
+                            <dd class="col-sm-8" id="ex-tipo"></dd>
+                            <dt class="col-sm-4 text-secondary fw-normal">Codigo NetSuite</dt>
+                            <dd class="col-sm-8" id="ex-codigo"></dd>
+                            <dt class="col-sm-4 text-secondary fw-normal">Direccion</dt>
+                            <dd class="col-sm-8 mb-0" id="ex-direccion"></dd>
+                        </dl>
+
+                        <h2 class="h6">Contacto para enviar la cotizacion</h2>
+                        <p class="text-secondary small mb-2">Si cambia, se actualiza en el cliente de NetSuite.</p>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold" for="ex-celular">Celular (WhatsApp) *</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">+51</span>
+                                    <input class="form-control" id="ex-celular" inputmode="numeric" maxlength="9">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold" for="ex-correo">Correo <span class="text-secondary"
+                                        data-opcional>(opcional)</span></label>
+                                <input class="form-control" id="ex-correo" type="email">
+                            </div>
+                        </div>
+                        <p class="text-secondary small mt-3 mb-0">Se cobra el precio de la lista Itinerante, sea
+                            cual sea el cliente.</p>
+                    </div>
+                    <div class="card-footer bg-body d-flex justify-content-between">
+                        <button class="btn btn-link" type="button" data-accion="volver">Volver</button>
+                        <button class="btn btn-primary btn-lg" type="button" data-accion="ir-cotizacion">Crear
+                            cotizacion</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===== Paso 1: cliente nuevo ===== -->
+            <section data-pantalla="nuevo">
+                <div class="card border-0 shadow-sm mx-auto" style="max-width: 1040px">
+                    <div class="card-body">
+                        <div id="nv-estado"></div>
+
+                        <!-- En tablet horizontal van dos columnas, datos y contacto, para que el boton de guardar
+                            se vea sin bajar. En vertical y celular, una sola columna -->
+                        <div class="row g-4">
+                            <div class="col-lg-7">
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label class="form-label fw-semibold" for="nv-nombre" id="nv-nombre-label">Razon social</label>
+                                <input class="form-control" id="nv-nombre">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Documento</label>
+                                <input class="form-control" id="nv-documento" readonly>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Tipo de persona <span
+                                        class="text-secondary small">(automatico)</span></label>
+                                <input class="form-control" id="nv-tipo" readonly>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold" for="nv-direccion" id="nv-direccion-label">Direccion</label>
+                                <input class="form-control" id="nv-direccion">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold" for="nv-distrito">Distrito</label>
+                                <input class="form-control" id="nv-distrito" list="ubigeos"
+                                    placeholder="Escribe el distrito y eligelo de la lista">
+                                <datalist id="ubigeos"></datalist>
+                                <div class="form-text" id="nv-distrito-ayuda"></div>
+                            </div>
+                        </div>
+
+                            </div>
+                            <div class="col-lg-5">
+                        <h2 class="h6 mt-4 mt-lg-0">Contacto</h2>
+                        <div class="row g-3">
+                            <div class="col-md-6 col-lg-12">
+                                <label class="form-label fw-semibold" for="nv-celular">Celular (WhatsApp) *</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">+51</span>
+                                    <input class="form-control" id="nv-celular" inputmode="numeric" maxlength="9">
+                                </div>
+                            </div>
+                            <div class="col-md-6 col-lg-12">
+                                <label class="form-label fw-semibold" for="nv-correo">Correo <span class="text-secondary"
+                                        data-opcional>(opcional)</span></label>
+                                <input class="form-control" id="nv-correo" type="email">
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="nv-consentimiento">
+                                    <label class="form-check-label" for="nv-consentimiento">El cliente autoriza a
+                                        Panaderia San Jorge a usar sus datos para esta cotizacion y a contactarlo por
+                                        WhatsApp o correo. *</label>
+                                </div>
+                            </div>
+                        </div>
+                            </div>
+                        </div>
+
+                        <button class="btn btn-sm btn-outline-secondary mt-3 solo-mockup" type="button"
+                            data-bs-toggle="modal" data-bs-target="#modal-guarda-cliente">
+                            <span class="badge text-bg-warning">MOCKUP</span> Que se guarda en NetSuite
+                        </button>
+                    </div>
+                    <div class="card-footer bg-body d-flex justify-content-between">
+                        <button class="btn btn-link" type="button" data-accion="volver">Volver</button>
+                        <button class="btn btn-primary btn-lg" type="button" data-accion="guardar-cliente"
+                            id="btn-guardar-cliente">Guardar cliente y cotizar</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===== Paso 2: cotizacion ===== -->
+            <section data-pantalla="cotizacion">
+                <!-- Los 8 productos tienen que verse sin bajar, en horizontal y en vertical: la vendedora
+                    toca + donde ve el producto. Por eso el cliente va dentro del resumen en horizontal,
+                    y los productos van de 4 en 4 desde la tablet vertical -->
+                <div class="row g-3">
+                    <div class="col-lg-9">
+                        <!-- El cliente arriba solo en pantallas angostas; en horizontal esta en el resumen -->
+                        <div class="card border-0 shadow-sm mb-2 d-lg-none">
+                            <div class="card-body py-2 d-flex justify-content-between align-items-center gap-2">
+                                <div class="text-truncate">
+                                    <span class="fw-semibold cot-cliente"></span>
+                                    <span class="text-secondary small ms-1 cot-documento"></span>
+                                </div>
+                                <button class="btn btn-sm btn-outline-secondary" type="button"
+                                    data-accion="volver">Cambiar</button>
+                            </div>
+                        </div>
+                        <div class="row row-cols-2 row-cols-md-4 g-2" id="productos"></div>
+                    </div>
+
+                    <div class="col-lg-3">
+                        <div class="card border-0 shadow-sm sticky-lg-top" style="top: 1rem">
+                            <div class="card-body">
+                                <div class="d-none d-lg-flex justify-content-between align-items-start gap-2 border-bottom pb-2 mb-2">
+                                    <div style="min-width: 0">
+                                        <span class="fw-semibold d-block text-truncate cot-cliente"></span>
+                                        <span class="text-secondary small d-block text-truncate cot-documento"></span>
+                                    </div>
+                                    <button class="btn btn-sm btn-outline-secondary" type="button"
+                                        data-accion="volver">Cambiar</button>
+                                </div>
+                                <h2 class="h6">Resumen</h2>
+                                <div class="small" id="lineas"></div>
+                                <p class="text-secondary small" id="sin-lineas">Toca + para agregar productos.</p>
+                                <dl class="row mb-0 border-top pt-2">
+                                    <dt class="col-5 fw-normal text-secondary text-nowrap">Op. gravada</dt>
+                                    <dd class="col-7 text-end text-nowrap mb-1" id="t-subtotal">S/ 0.00</dd>
+                                    <dt class="col-5 fw-normal text-secondary text-nowrap">IGV 18%</dt>
+                                    <dd class="col-7 text-end text-nowrap mb-1" id="t-igv">S/ 0.00</dd>
+                                    <dt class="col-5 fw-semibold">Total</dt>
+                                    <dd class="col-7 text-end text-nowrap fw-semibold mb-0 fs-5" id="t-total">S/ 0.00</dd>
+                                </dl>
+                                <p class="text-secondary small mt-2 mb-2">Precios con IGV de la lista Itinerante. El total
+                                    final lo calcula NetSuite.</p>
+                                <!-- En pantallas angostas el boton esta en la barra fija de abajo: uno solo -->
+                                <div class="d-none d-lg-grid gap-2">
+                                    <button class="btn btn-primary btn-lg" type="button" data-accion="generar"
+                                        id="btn-generar" disabled>Generar cotizacion</button>
+                                </div>
+                                <button class="btn btn-sm btn-outline-secondary mt-3 w-100 solo-mockup" type="button"
+                                    data-bs-toggle="modal" data-bs-target="#modal-guarda-estimacion">
+                                    <span class="badge text-bg-warning">MOCKUP</span> Que se guarda en NetSuite
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===== Paso 3: envio ===== -->
+            <section data-pantalla="envio">
+                <div class="row g-3">
+                    <div class="col-lg-5">
+                        <div class="card border-0 shadow-sm">
+                            <div class="card-body">
+                                <span class="badge text-bg-success mb-2">Estimacion creada en NetSuite</span>
+                                <h1 class="h4 mb-1">Cotizacion <span id="env-numero"></span></h1>
+                                <p class="text-secondary small" id="env-cliente"></p>
+
+                                <h2 class="h6 mt-3">Enviar al cliente por WhatsApp</h2>
+                                <div class="list-group mb-3">
+                                    <div class="list-group-item">
+                                        <div class="d-flex justify-content-between align-items-center gap-2">
+                                            <div>
+                                                <span class="fw-semibold">1. Abrir el chat</span>
+                                                <span class="d-block text-secondary small">Abre WhatsApp con el
+                                                    celular <span id="env-celular"></span> y un saludo escrito.</span>
+                                            </div>
+                                            <button class="btn btn-success text-nowrap" type="button"
+                                                data-accion="chat" id="btn-chat">Abrir chat</button>
+                                        </div>
+                                    </div>
+                                    <div class="list-group-item">
+                                        <div class="d-flex justify-content-between align-items-center gap-2">
+                                            <div>
+                                                <span class="fw-semibold">2. Compartir el PDF</span>
+                                                <span class="d-block text-secondary small">Abre el menu de
+                                                    compartir de la tablet con el PDF; elige el chat.</span>
+                                            </div>
+                                            <button class="btn btn-success text-nowrap" type="button"
+                                                data-accion="compartir" id="btn-compartir">Compartir PDF</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <button class="btn btn-outline-secondary w-100 mb-3" type="button"
+                                    data-accion="descargar">Descargar PDF</button>
+                                <p class="text-secondary small">La orden de venta la crea la oficina con el boton
+                                    estandar de la estimacion.</p>
+                                <div class="d-grid">
+                                    <button class="btn btn-primary btn-lg" type="button" data-accion="nueva">Nueva
+                                        venta</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-7">
+                        <div class="card border-0 shadow-sm">
+                            <div class="card-header bg-body small text-secondary">Vista previa del PDF</div>
+                            <div class="card-body bg-body-tertiary p-2 p-md-3" id="env-pdf"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ================= LISTADO ================= -->
+        <div id="vista-listado" class="d-none">
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+                <div>
+                    <h1 class="h5 mb-0">Cotizaciones</h1>
+                    <span class="text-secondary small">Las estimaciones creadas desde la app (nota "Creado desde App
+                        Venta Itinerante")</span>
+                </div>
+                <button class="btn btn-primary" type="button" data-ir="venta">Nueva venta</button>
+            </div>
+            <div class="card border-0 shadow-sm mb-3">
+                <div class="card-body d-flex flex-wrap gap-3 align-items-end">
+                    <div>
+                        <label class="form-label fw-semibold" for="filtro-fecha">Fecha</label>
+                        <select class="form-select" id="filtro-fecha">
+                            <option value="hoy">Hoy</option>
+                            <option value="todas">Toda la feria</option>
+                        </select>
+                    </div>
+                    <div class="flex-fill">
+                        <label class="form-label fw-semibold" for="filtro-texto">Cliente o documento</label>
+                        <input class="form-control" id="filtro-texto" type="search" placeholder="Buscar">
+                    </div>
+                </div>
+            </div>
+            <div class="list-group shadow-sm" id="listado"></div>
+            <p class="text-secondary small mt-2" id="listado-conteo"></p>
+        </div>
+    </div>
+
+    <!-- ===== Modal: elegir feria (si el usuario esta en 2 o mas) ===== -->
+    <div class="modal fade" id="modal-feria" tabindex="-1" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5">¿En que feria estas hoy?</h1>
+                </div>
+                <div class="modal-body">
+                    <div class="list-group" id="ferias"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Modal: confirmar el cambio de celular o correo de un cliente existente ===== -->
+    <div class="modal fade" id="modal-cambio" tabindex="-1" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5">Vas a actualizar los datos del cliente</h1>
+                </div>
+                <div class="modal-body">
+                    <p class="fw-semibold mb-2" id="cambio-cliente"></p>
+                    <div id="cambio-detalle"></div>
+                    <p class="text-secondary small mb-0">El cambio se guarda en el cliente de NetSuite. Confirma el
+                        dato con el cliente antes de seguir.</p>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-outline-secondary btn-lg" type="button" data-bs-dismiss="modal">Revisar</button>
+                    <button class="btn btn-primary btn-lg" type="button" id="btn-confirmar-cambio">Actualizar y
+                        continuar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Modal: ver PDF desde el listado ===== -->
+    <div class="modal fade" id="modal-pdf" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5" id="modal-pdf-titulo"></h1>
+                    <button class="btn-close" type="button" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body bg-body-tertiary" id="modal-pdf-cuerpo"></div>
+                <div class="modal-footer">
+                    <button class="btn btn-outline-secondary" type="button" data-accion="descargar">Descargar
+                        PDF</button>
+                    <button class="btn btn-success" type="button" data-accion="compartir">Compartir PDF</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== SOLO MOCKUP: que se guarda ===== -->
+    <div class="modal fade" id="modal-guarda-cliente" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content solo-mockup">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5"><span class="badge text-bg-warning">MOCKUP</span> Cliente nuevo: que
+                        se guarda</h1>
+                    <button class="btn-close" type="button" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body small">
+                    <p>El detalle campo por campo esta en <code>mockup-cliente.html</code>.</p>
+                    <table class="table table-sm">
+                        <tr><th>De la tablet</th><td>Documento, Nro. de registro de IVA (el mismo documento), celular en Telefono con +51, correo</td></tr>
+                        <tr><th>De apiperu.dev</th><td>Nombre o razon social, PE Nombre legal, direccion y codigo de ubigeo (con RUC)</td></tr>
+                        <tr><th>Regla del codigo</th><td>Tipo, PE Tipo persona y PE Tipo documento segun RUC 20, RUC 10 o DNI</td></tr>
+                        <tr><th>Record de la feria</th><td>Categoria INSTITUCIONALES, subcategoria ITINERANTE, nivel de precio Itinerante, cuentas a cobrar 1213101, representante de ventas</td></tr>
+                        <tr><th>Fijo en el codigo</th><td>Comentarios "Creado desde App Venta Itinerante", subsidiaria, PE Pais entidad, PE Metodo de pago, paquete de documentos electronicos, PE Generacion automatica desmarcado; en la direccion, pais Peru y envio y facturacion predeterminados</td></tr>
+                        <tr><th>Direccion (pestana Direccion)</th><td>Direccion 1, PE Ubigeo, PE Cod Ubigeo, PE Departamento, Provincia, PE Distrito. Con DNI, la vendedora escribe la direccion y elige el distrito</td></tr>
+                        <tr><th>Lo pone NetSuite</th><td>ID C-documento, estado, moneda, condiciones CONTADO, tipo de registro, PE Codigo recaudador</td></tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="modal-guarda-estimacion" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content solo-mockup">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5"><span class="badge text-bg-warning">MOCKUP</span> Estimacion: que se
+                        guarda</h1>
+                    <button class="btn-close" type="button" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body small">
+                    <p>El detalle campo por campo esta en <code>mockup-estimacion.html</code>.</p>
+                    <table class="table table-sm">
+                        <tr><th>De la tablet</th><td>Cliente; en cada linea, articulo y cantidad</td></tr>
+                        <tr><th>Record de la feria</th><td>Caduca = hoy + 15 dias, ubicacion LIMA : ADM - LAVICTORIA, departamento Comercial : Moderno, equipo de ventas (Daniela Saenz); en cada linea, nivel de precio Itinerante y ubicacion</td></tr>
+                        <tr><th>Fijo en el codigo</th><td>Subsidiaria, nota "Creado desde App Venta Itinerante"; en cada linea, codigo de impuesto IGV_PE:S-PE</td></tr>
+                        <tr><th>Lo pone NetSuite</th><td>Numero, fecha, estado, probabilidad, unidades, tarifa, importes y totales</td></tr>
+                    </table>
+                    <p class="mb-0">La estimacion no reserva stock. La orden de venta la crea la oficina.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== SOLO MOCKUP: simulacion ===== -->
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="simulacion">
+        <div class="offcanvas-header">
+            <h2 class="offcanvas-title h5"><span class="badge text-bg-warning">MOCKUP</span> Simular escenarios</h2>
+            <button class="btn-close" type="button" data-bs-dismiss="offcanvas"></button>
+        </div>
+        <div class="offcanvas-body small">
+            <p class="text-secondary">Esto no esta en la app: sirve para ver como responde segun el record de la
+                feria y apiperu.dev.</p>
+            <label class="form-label fw-semibold" for="sim-ferias">Ferias del usuario</label>
+            <select class="form-select mb-3" id="sim-ferias">
+                <option value="1">Una feria: entra directo</option>
+                <option value="2">Dos ferias: pregunta en cual esta</option>
+                <option value="0">Ninguna: "Usuario sin feria asignada"</option>
+            </select>
+            <div class="form-check form-switch mb-2">
+                <input class="form-check-input" type="checkbox" id="sim-correo">
+                <label class="form-check-label" for="sim-correo">Record: Correo obligatorio</label>
+            </div>
+            <div class="form-check form-switch mb-2">
+                <input class="form-check-input" type="checkbox" id="sim-bloquear" checked>
+                <label class="form-check-label" for="sim-bloquear">Record: Bloquear RUC no activo o no habido</label>
+            </div>
+            <div class="form-check form-switch mb-3">
+                <input class="form-check-input" type="checkbox" id="sim-api">
+                <label class="form-check-label" for="sim-api">apiperu.dev no responde</label>
+            </div>
+            <div class="form-check form-switch mb-1">
+                <input class="form-check-input" type="checkbox" id="sim-imagenes">
+                <label class="form-check-label" for="sim-imagenes">Articulos sin imagen (como estan hoy)</label>
+            </div>
+            <p class="text-secondary mb-3">La imagen sale de <b>Item Display Image</b> (pestana Web Store del
+                articulo). Hoy ninguno de los 9,041 articulos activos la tiene: San Jorge debe subirlas. Las del
+                mockup son dibujos de ejemplo.</p>
+            <button class="btn btn-outline-secondary w-100" type="button" id="sim-aplicar">Aplicar y volver a
+                empezar</button>
+        </div>
+    </div>
+
+    <!-- Total y boton siempre a la vista en pantallas angostas (tablet vertical y celular).
+        En tablet horizontal el resumen ya esta al costado, asi que se oculta (d-lg-none) -->
+    <div class="fixed-bottom bg-body border-top shadow d-lg-none d-none" id="barra-total">
+        <div class="container d-flex align-items-center justify-content-between gap-3 py-2" style="max-width: 1240px">
+            <div>
+                <span class="d-block text-secondary small text-nowrap" id="bt-cantidad">Sin productos</span>
+                <span class="fw-semibold fs-4" id="bt-total">S/ 0.00</span>
+            </div>
+            <button class="btn btn-primary btn-lg text-nowrap" type="button" data-accion="generar" id="bt-generar"
+                disabled>Generar cotizacion</button>
+        </div>
+    </div>
+
+    <!-- SOLO MOCKUP: en la vista de la vendedora, el unico rastro del mockup es este boton para volver -->
+    <button class="btn btn-sm btn-warning position-fixed bottom-0 start-0 m-2 shadow opacity-75" style="z-index: 1100"
+        type="button" id="btn-ver-mockup" data-vista="mockup" title="Volver a mostrar las marcas del mockup">Mostrar
+        mockup</button>
+
+    <!-- Aviso flotante -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3">
+        <div class="toast align-items-center text-bg-dark border-0" id="toast" role="status">
+            <div class="d-flex">
+                <div class="toast-body" id="toast-texto"></div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        /* ============================================================
+           DATOS DEL MOCKUP. En la app real salen de NetSuite por POST
+           al mismo Suitelet, como en App Pedidos Recorrido.
+           ============================================================ */
+
+        /** Las ferias del usuario (record SJ Feria Itinerante). */
+        const FERIAS = [
+            { id: 1, nombre: 'Feria SJ 2026', almacen: 'LIMA : ADM - LAVICTORIA', vigencia: 15 },
+            { id: 2, nombre: 'Feria SJ 2026 - Trujillo (ejemplo)', almacen: 'TRUJILLO : ALMACEN (ejemplo)', vigencia: 15 }
+        ];
+
+        /** Los 8 articulos de la feria, con su tarifa sin IGV de la lista Itinerante (14). */
+        const ARTICULOS = [
+            { id: 7624, codigo: '0105016', nombre: 'PANETON EN CAJA-CAJA 900 GR X 6 UNID. SAN JORGE', unidad: 'CAJA', tarifa: 96.61016949 },
+            { id: 7622, codigo: '0105008', nombre: 'PANETON EN BOLSA-CAJA X 6 X 900 GR SAN JORGE', unidad: 'CAJA', tarifa: 81.3559322 },
+            { id: 15076, codigo: '0105080', nombre: 'PANETON CASITA X 6 X 900 GR SAN JORGE', unidad: 'CAJA', tarifa: 101.6949153 },
+            { id: 16141, codigo: '0105099', nombre: 'PANETON CASITA POESSIA X 6 X 900 GR SAN JORGE', unidad: 'CAJA', tarifa: 101.6949153 },
+            { id: 7627, codigo: '0105111', nombre: 'GRAN PANETON COLECCION PRIVADA SJ 3 CJ X 1.5 KG', unidad: 'CAJA', tarifa: 86.44067797 },
+            { id: 7725, codigo: '0101367', nombre: 'GALL. NAVIDEÑA SJ 25 PQ X 40 g', unidad: 'CAJA', tarifa: 12.20338983 },
+            { id: 7565, codigo: '0101361', nombre: 'GALLETA NAVIDEÑA X 8 BLS X 200GR C/U - SAN JORGE', unidad: 'CAJA', tarifa: 13.81355932 },
+            { id: 7566, codigo: '0101366', nombre: 'GALL. NAVIDEÑA SJ 12 DP X 1 BLS X 200 G', unidad: 'CAJA', tarifa: 32.03389831 }
+        ];
+
+        /** SOLO MOCKUP: un dibujo generico de una caja con paneton, en lugar de la foto real. */
+        function dibujo(color) {
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">
+                <rect width="160" height="120" fill="#fff"/>
+                <ellipse cx="80" cy="56" rx="38" ry="26" fill="#b5651d"/><ellipse cx="80" cy="50" rx="30" ry="16" fill="#d58a3c"/>
+                <rect x="34" y="60" width="92" height="44" rx="4" fill="${color}"/><rect x="74" y="60" width="12" height="44" fill="#f5d76e"/>
+                <rect x="34" y="76" width="92" height="10" fill="#f5d76e" opacity=".85"/></svg>`;
+            return 'data:image/svg+xml,' + encodeURIComponent(svg);
+        }
+        const SIN_IMAGEN_HOY = ['0101361', '0101366'];
+        const COLORES = ['#c62828', '#ad1457', '#6a1b9a', '#283593', '#00695c', '#2e7d32', '#ef6c00', '#4e342e'];
+        function ponerImagenes(ninguna) {
+            ARTICULOS.forEach((a, i) => {
+                a.imagen = ninguna || SIN_IMAGEN_HOY.includes(a.codigo) ? null : dibujo(COLORES[i]);
+            });
+        }
+
+        /** Unos distritos de la lista PE Ubigeo (en NetSuite son 1,883). */
+        const UBIGEOS = [
+            ['150103', 'Lima: Lima: Ate'], ['150108', 'Lima: Lima: Chorrillos'], ['150115', 'Lima: Lima: La Victoria'],
+            ['150117', 'Lima: Lima: Los Olivos'], ['150118', 'Lima: Lima: Lurigancho'], ['150122', 'Lima: Lima: Miraflores'],
+            ['150130', 'Lima: Lima: San Borja'], ['150134', 'Lima: Lima: San Luis'], ['150135', 'Lima: Lima: San Martin de Porres'],
+            ['150137', 'Lima: Lima: Santa Anita'], ['150140', 'Lima: Lima: Santiago de Surco'], ['150141', 'Lima: Lima: Surquillo'],
+            ['070101', 'Callao: Callao: Callao'], ['130101', 'La Libertad: Trujillo: Trujillo']
+        ];
+
+        /** Clientes que ya estan en NetSuite. */
+        const EN_NETSUITE = {
+            '20609360560': { nombre: '2 PASOS DE TI E.I.R.L.', tipo: 'Juridico', codigo: 'C-20609360560', celular: '999111222', correo: '',
+                direccion: 'AV. AGUSTIN DE LA ROSA TORO NRO. 1028 URB. EL JACARANDA, LIMA LIMA SAN BORJA 150130' }
+        };
+
+        /** Lo que devolveria apiperu.dev. */
+        const APIPERU = {
+            '20601234567': { nombre: 'COMERCIAL EJEMPLO S.A.C.', direccion: 'AV. LOS EJEMPLOS NRO. 123 URB. SANTA ROSA', ubigeo: '150103', estado: 'ACTIVO', condicion: 'HABIDO' },
+            '10456789012': { nombre: 'QUISPE ROJAS MARIA ELENA', direccion: 'JR. LOS EJEMPLOS NRO. 456', ubigeo: '150137', estado: 'ACTIVO', condicion: 'HABIDO' },
+            '20111111111': { nombre: 'EMPRESA DE BAJA S.A.C.', direccion: 'CAL. SIN NOMBRE NRO. 1', ubigeo: '150115', estado: 'BAJA DE OFICIO', condicion: 'NO HABIDO' },
+            '45678912': { nombres: 'MARIA ELENA', apellido_paterno: 'QUISPE', apellido_materno: 'ROJAS' }
+        };
+
+        ponerImagenes(false);
+
+        const EJEMPLOS = [
+            ['20609360560', 'Cliente que ya esta en NetSuite'],
+            ['20601234567', 'Cliente nuevo con RUC 20 (empresa)'],
+            ['10456789012', 'Cliente nuevo con RUC 10 (persona)'],
+            ['45678912', 'Cliente nuevo con DNI: sin direccion'],
+            ['20111111111', 'RUC no activo / no habido'],
+            ['20999999999', 'apiperu.dev no lo encuentra']
+        ];
+
+        /** Estimaciones creadas desde la app (las de antes de hoy son de ejemplo). */
+        const COTIZACIONES = [
+            { numero: 'COT-000122', fecha: 'hoy', cliente: 'MARIA ELENA QUISPE ROJAS', documento: 'DNI 45678912', total: 41.70, estado: 'Abierta', lineas: [[ARTICULOS[5], 2], [ARTICULOS[6], 1]] },
+            { numero: 'COT-000123', fecha: 'hoy', cliente: 'COMERCIAL EJEMPLO S.A.C.', documento: 'RUC 20601234567', total: 456.00, estado: 'Procesada', lineas: [[ARTICULOS[0], 4]] },
+            { numero: 'COT-000098', fecha: '20/11/2026', cliente: '2 PASOS DE TI E.I.R.L.', documento: 'RUC 20609360560', total: 228.00, estado: 'Abierta', lineas: [[ARTICULOS[0], 2]] }
+        ];
+
+        /* ============================================================
+           ESTADO Y UTILIDADES
+           ============================================================ */
+
+        const $ = (q) => document.querySelector(q);
+        const $$ = (q) => Array.from(document.querySelectorAll(q));
+        const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) =>
+            ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+        const r2 = (n) => Math.round(n * 100) / 100;
+        const soles = (n) => 'S/ ' + n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        const hoy = new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima' }).format(new Date());
+        const masDias = (d) => new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima' })
+            .format(new Date(Date.now() + d * 86400000));
+
+        const sim = { ferias: '1', correo: false, bloquear: true, api: false };
+        let feria = null;
+        let siguiente = 124;
+        let S = nuevoEstado();
+
+        function nuevoEstado() {
+            return { pantalla: 'documento', documento: '', cliente: null, cantidades: {}, cotizacion: null, chat: false, pdf: false };
+        }
+
+        // Los totales de los ejemplos se calculan desde sus lineas, igual que los nuevos
+        COTIZACIONES.forEach((c) => {
+            c.total = totalesDe(lineasDe(Object.fromEntries(c.lineas.map(([a, q]) => [a.id, q])))).total;
+        });
+
+        const toast = new bootstrap.Toast($('#toast'), { delay: 3500 });
+        function avisarToast(texto) {
+            if (document.body.classList.contains('vista-vendedora')) texto = texto.replace(' (simulado)', '');
+            $('#toast-texto').textContent = texto;
+            toast.show();
+        }
+
+        /** SOLO MOCKUP: apaga y enciende las marcas. Con #vendedora en la URL abre ya apagado. */
+        function vistaVendedora(si) {
+            document.body.classList.toggle('vista-vendedora', si);
+            try { history.replaceState(null, '', si ? '#vendedora' : '#'); } catch (_) { }
+        }
+        document.addEventListener('click', (e) => {
+            const b = e.target.closest('[data-vista]');
+            if (b) vistaVendedora(b.dataset.vista === 'vendedora');
+        });
+        vistaVendedora(location.hash === '#vendedora');
+
+        function avisar(texto) {
+            $('#aviso').textContent = texto || '';
+            $('#aviso').classList.toggle('d-none', !texto);
+        }
+
+        function mostrar(pantalla) {
+            S.pantalla = pantalla;
+            $$('[data-pantalla]').forEach((s) => s.classList.toggle('d-none', s.dataset.pantalla !== pantalla));
+            $('#barra-total').classList.toggle('d-none', pantalla !== 'cotizacion');
+            document.body.classList.toggle('con-barra', pantalla === 'cotizacion');
+            const paso = { documento: 1, cargando: S.paso || 1, existente: 1, nuevo: 1, cotizacion: 2, envio: 3 }[pantalla];
+            $$('#pasos [data-paso]').forEach((li) => {
+                const n = Number(li.dataset.paso);
+                li.className = 'list-group-item flex-fill text-center '
+                    + (n === paso ? 'active bg-primary border-primary fw-semibold' : n < paso ? 'text-success' : 'text-secondary');
+                li.textContent = (n < paso ? '✓ ' : '') + ['', '1. Cliente', '2. Cotizacion', '3. Envio'][n];
+            });
+            window.scrollTo({ top: 0 });
+        }
+
+        function cargando(texto, paso, luego) {
+            S.paso = paso;
+            $('#cargando-texto').textContent = texto;
+            mostrar('cargando');
+            setTimeout(luego, 700);
+        }
+
+        function vista(nombre) {
+            $('#vista-venta').classList.toggle('d-none', nombre !== 'venta');
+            $('#vista-listado').classList.toggle('d-none', nombre !== 'listado');
+            if (nombre === 'listado') {
+                $('#barra-total').classList.add('d-none');
+                document.body.classList.remove('con-barra');
+            } else if (S.pantalla === 'cotizacion') {
+                $('#barra-total').classList.remove('d-none');
+                document.body.classList.add('con-barra');
+            }
+            $$('[data-ir].nav-link').forEach((a) => a.classList.toggle('active', a.dataset.ir === nombre));
+            if (nombre === 'listado') pintarListado();
+            if (nombre === 'venta') pintarHoy();
+        }
+
+        /* ============================================================
+           FERIA
+           ============================================================ */
+
+        function elegirFeria() {
+            const cuantas = Number(sim.ferias);
+            $('#sin-feria').classList.toggle('d-none', cuantas !== 0);
+            $('#vista-venta').classList.toggle('d-none', cuantas === 0);
+            $('#vista-listado').classList.add('d-none');
+            $$('[data-ir]').forEach((a) => a.classList.toggle('disabled', cuantas === 0));
+            $$('[data-varias-ferias]').forEach((li) => li.classList.toggle('d-none', cuantas < 2));
+            if (cuantas === 0) { feria = null; $('#nav-feria-caja').classList.add('d-none'); return; }
+            if (cuantas === 1) { usarFeria(FERIAS[0]); return; }
+            // Detras del modal queda la venta vacia, sin feria
+            S = nuevoEstado();
+            $('#documento').value = '';
+            ayudaDocumento();
+            avisar('');
+            $('#nav-feria-caja').classList.add('d-none');
+            vista('venta');
+            mostrar('documento');
+            $('#ferias').innerHTML = FERIAS.map((f) => `
+                <button type="button" class="list-group-item list-group-item-action py-3" data-feria="${f.id}">
+                    <span class="fw-semibold d-block">${esc(f.nombre)}</span>
+                    <span class="text-secondary small">${esc(f.almacen)} · Lista Itinerante</span>
+                </button>`).join('');
+            bootstrap.Modal.getOrCreateInstance($('#modal-feria')).show();
+        }
+
+        function usarFeria(f) {
+            feria = f;
+            $('#nav-feria').textContent = f.nombre;
+            $('#nav-feria-nombre').textContent = f.nombre;
+            $('#nav-almacen').textContent = `Almacen ${f.almacen} · Lista Itinerante`;
+            $('#nav-feria-caja').classList.remove('d-none');
+            S = nuevoEstado();
+            $('#documento').value = '';
+            ayudaDocumento();
+            avisar('');
+            vista('venta');
+            mostrar('documento');
+        }
+
+        $('#nav-cambiar').addEventListener('click', elegirFeria);
+
+        $('#ferias').addEventListener('click', (e) => {
+            const b = e.target.closest('[data-feria]');
+            if (!b) return;
+            bootstrap.Modal.getInstance($('#modal-feria')).hide();
+            usarFeria(FERIAS.find((f) => f.id === Number(b.dataset.feria)));
+        });
+
+        /* ============================================================
+           PASO 1: DOCUMENTO
+           ============================================================ */
+
+        function ayudaDocumento() {
+            const n = $('#documento').value.length;
+            $('#documento-ayuda').textContent = !n ? 'Toca los numeros o escribe con el teclado'
+                : n < 8 ? `DNI: ${n} de 8 digitos`
+                : n === 8 ? 'DNI completo · o sigue escribiendo para un RUC'
+                : n < 11 ? `RUC: ${n} de 11 digitos` : 'RUC completo';
+        }
+
+        $('#documento').addEventListener('input', (e) => {
+            e.target.value = e.target.value.replace(/\D/g, '').slice(0, 11);
+            ayudaDocumento();
+            avisar('');
+        });
+        $('#documento').addEventListener('keydown', (e) => { if (e.key === 'Enter') buscar(); });
+
+        $('#teclado').addEventListener('click', (e) => {
+            const b = e.target.closest('[data-k]');
+            if (!b) return;
+            const input = $('#documento');
+            if (b.dataset.k === 'borrar') input.value = input.value.slice(0, -1);
+            else if (b.dataset.k === 'buscar') return buscar();
+            else if (input.value.length < 11) input.value += b.dataset.k;
+            ayudaDocumento();
+            avisar('');
+        });
+
+        $('#ejemplos').innerHTML = EJEMPLOS.map(([doc, texto]) => `
+            <button type="button" class="list-group-item list-group-item-action" data-ejemplo="${doc}">
+                <span class="font-monospace">${doc}</span> <span class="text-secondary">· ${esc(texto)}</span>
+            </button>`).join('');
+        $('#ejemplos').addEventListener('click', (e) => {
+            const b = e.target.closest('[data-ejemplo]');
+            if (!b) return;
+            $('#documento').value = b.dataset.ejemplo;
+            ayudaDocumento();
+            buscar();
+        });
+
+        function buscar() {
+            const doc = $('#documento').value;
+            if (doc.length !== 8 && doc.length !== 11) {
+                avisar('Ingresa 8 digitos (DNI) u 11 (RUC).');
+                return;
+            }
+            if (doc.length === 11 && !/^(10|15|17|20)/.test(doc)) {
+                avisar('El RUC debe empezar en 10, 15, 17 o 20.');
+                return;
+            }
+            avisar('');
+            S.documento = doc;
+            cargando('Buscando en NetSuite...', 1, () => {
+                if (EN_NETSUITE[doc]) return abrirExistente(doc);
+                cargando(`Consultando ${doc.length === 8 ? 'RENIEC' : 'SUNAT'} en apiperu.dev...`, 1, () => abrirNuevo(doc));
+            });
+        }
+
+        function tipoDe(doc) {
+            if (doc.length === 8) return { esRuc: false, persona: true, tipo: 'Natural (DNI)' };
+            if (doc.startsWith('20')) return { esRuc: true, persona: false, tipo: 'Juridico (RUC 20)' };
+            return { esRuc: true, persona: true, tipo: 'Natural (RUC 10)' };
+        }
+
+        function opcionalCorreo() {
+            $$('[data-opcional]').forEach((s) => { s.textContent = sim.correo ? '*' : '(opcional)'; });
+        }
+
+        /* ----- Cliente existente ----- */
+
+        function abrirExistente(doc) {
+            const c = EN_NETSUITE[doc];
+            S.cliente = { existente: true, documento: doc, nombre: c.nombre, celular: c.celular, correo: c.correo };
+            $('#ex-nombre').textContent = c.nombre;
+            $('#ex-documento').innerHTML = `RUC <span class="user-select-all">${esc(doc)}</span>`;
+            $('#ex-tipo').textContent = c.tipo;
+            $('#ex-codigo').textContent = c.codigo;
+            $('#ex-direccion').textContent = c.direccion;
+            $('#ex-celular').value = c.celular;
+            $('#ex-correo').value = c.correo;
+            opcionalCorreo();
+            mostrar('existente');
+        }
+
+        /* ----- Cliente nuevo ----- */
+
+        function abrirNuevo(doc) {
+            const t = tipoDe(doc);
+            const api = sim.api ? null : APIPERU[doc] || null;
+            S.cliente = { existente: false, documento: doc, ...t, api, bloqueado: false };
+
+            $('#ubigeos').innerHTML = UBIGEOS.map(([c, n]) => `<option value="${esc(n)} (${c})">`).join('');
+            $('#nv-documento').value = (t.esRuc ? 'RUC ' : 'DNI ') + doc;
+            $('#nv-tipo').value = t.tipo;
+            $('#nv-nombre-label').textContent = t.esRuc ? 'Razon social' : 'Nombres y apellidos';
+            ['#nv-celular', '#nv-correo'].forEach((s) => { $(s).value = ''; });
+            $('#nv-consentimiento').checked = false;
+            opcionalCorreo();
+
+            let estado = '';
+            if (!api) {
+                estado = `<div class="alert alert-warning">No se encontro el ${t.esRuc ? 'RUC en SUNAT' : 'DNI en RENIEC'}
+                    ${sim.api ? '(apiperu.dev no respondio)' : ''}. Escribe los datos a mano con el cliente.</div>`;
+                $('#nv-nombre').value = '';
+                $('#nv-nombre').readOnly = false;
+                $('#nv-direccion').value = '';
+                $('#nv-direccion').readOnly = false;
+                $('#nv-distrito').value = '';
+                $('#nv-distrito').readOnly = false;
+                $('#nv-distrito-ayuda').textContent = 'Elige el distrito de la lista.';
+            } else if (t.esRuc) {
+                const ok = api.estado === 'ACTIVO' && api.condicion === 'HABIDO';
+                S.cliente.bloqueado = !ok && sim.bloquear;
+                estado = ok
+                    ? `<div class="alert alert-success py-2">Datos de SUNAT · <span class="badge text-bg-success">${api.estado}</span>
+                        <span class="badge text-bg-success">${api.condicion}</span></div>`
+                    : `<div class="alert alert-danger">RUC <b>${esc(api.estado)}</b> · <b>${esc(api.condicion)}</b>.
+                        ${sim.bloquear ? 'No se puede crear el cliente: la feria bloquea los RUC que no estan activos y habidos.'
+                            : 'Revisa con el cliente antes de seguir.'}</div>`;
+                const ub = UBIGEOS.find(([c]) => c === api.ubigeo);
+                $('#nv-nombre').value = api.nombre;
+                $('#nv-nombre').readOnly = true;
+                $('#nv-direccion').value = api.direccion;
+                $('#nv-direccion').readOnly = true;
+                $('#nv-distrito').value = ub ? `${ub[1]} (${ub[0]})` : '';
+                $('#nv-distrito').readOnly = true;
+                $('#nv-distrito-ayuda').textContent = 'Domicilio fiscal y ubigeo de SUNAT.';
+            } else {
+                estado = `<div class="alert alert-info">Datos de RENIEC. RENIEC no da la direccion: completala con el
+                    cliente y elige el distrito.</div>`;
+                $('#nv-nombre').value = `${api.nombres} ${api.apellido_paterno} ${api.apellido_materno}`;
+                $('#nv-nombre').readOnly = true;
+                $('#nv-direccion').value = '';
+                $('#nv-direccion').readOnly = false;
+                $('#nv-distrito').value = '';
+                $('#nv-distrito').readOnly = false;
+                $('#nv-distrito-ayuda').textContent = 'Elige el distrito de la lista.';
+            }
+            $('#nv-direccion-label').textContent = api && t.esRuc ? 'Domicilio fiscal' : 'Direccion *';
+            $('#nv-estado').innerHTML = estado;
+            $('#btn-guardar-cliente').disabled = S.cliente.bloqueado;
+            mostrar('nuevo');
+        }
+
+        const celularOk = (v) => /^9\d{8}$/.test(v);
+        const correoOk = (v) => !v ? !sim.correo : /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v);
+
+        $$('#nv-celular, #ex-celular').forEach((i) => i.addEventListener('input',
+            () => { i.value = i.value.replace(/\D/g, '').slice(0, 9); }));
+
+        function guardarCliente() {
+            const c = S.cliente;
+            const nombre = $('#nv-nombre').value.trim();
+            const direccion = $('#nv-direccion').value.trim();
+            const distrito = $('#nv-distrito').value.trim();
+            const celular = $('#nv-celular').value;
+            const correo = $('#nv-correo').value.trim();
+            if (!nombre) return avisar('Completa el nombre del cliente.');
+            if (!direccion) return avisar('Completa la direccion del cliente.');
+            if (!UBIGEOS.some(([cod, n]) => `${n} (${cod})` === distrito)) return avisar('Elige el distrito de la lista.');
+            if (!celularOk(celular)) return avisar('Ingresa un celular de 9 digitos que empiece en 9.');
+            if (!correoOk(correo)) return avisar(sim.correo && !correo ? 'El correo es obligatorio en esta feria.' : 'Revisa el correo.');
+            if (!$('#nv-consentimiento').checked) return avisar('Falta la autorizacion de uso de datos.');
+            avisar('');
+            Object.assign(c, { nombre, celular, correo });
+            cargando('Creando el cliente en NetSuite...', 1, () => {
+                avisarToast(`Cliente C-${c.documento} creado en NetSuite.`);
+                irCotizacion();
+            });
+        }
+
+        function continuarExistente() {
+            const celular = $('#ex-celular').value;
+            const correo = $('#ex-correo').value.trim();
+            if (!celularOk(celular)) return avisar('Ingresa un celular de 9 digitos que empiece en 9.');
+            if (!correoOk(correo)) return avisar(sim.correo && !correo ? 'El correo es obligatorio en esta feria.' : 'Revisa el correo.');
+            avisar('');
+
+            // Si cambio el celular o el correo, se avisa antes de guardar: es un dato de NetSuite
+            const antes = EN_NETSUITE[S.documento];
+            const cambios = [];
+            if (celular !== antes.celular) cambios.push(['Celular', antes.celular ? '+51 ' + antes.celular : '', '+51 ' + celular]);
+            if (correo !== antes.correo) cambios.push(['Correo', antes.correo, correo]);
+            const seguir = () => {
+                Object.assign(S.cliente, { celular, correo });
+                Object.assign(antes, { celular, correo });
+                irCotizacion();
+            };
+            if (!cambios.length) return seguir();
+
+            $('#cambio-cliente').textContent = S.cliente.nombre;
+            $('#cambio-detalle').innerHTML = cambios.map(([campo, viejo, nuevo]) => `
+                <div class="border rounded p-2 mb-2">
+                    <span class="text-secondary small d-block">${campo}</span>
+                    <span class="text-secondary text-decoration-line-through">${esc(viejo || '(sin dato)')}</span>
+                    <span class="mx-1">→</span>
+                    <span class="fw-semibold">${esc(nuevo || '(sin dato)')}</span>
+                </div>`).join('');
+            const modal = bootstrap.Modal.getOrCreateInstance($('#modal-cambio'));
+            $('#btn-confirmar-cambio').onclick = () => {
+                modal.hide();
+                cargando('Actualizando el cliente en NetSuite...', 1, () => {
+                    avisarToast(`Cliente C-${S.documento} actualizado en NetSuite.`);
+                    seguir();
+                });
+            };
+            modal.show();
+        }
+
+        /* ============================================================
+           PASO 2: COTIZACION
+           ============================================================ */
+
+        const conIgv = (a) => r2(a.tarifa * 1.18);
+
+        /**
+         * La imagen sale del campo Item Display Image (storedisplayimage) del articulo, pestana
+         * Web Store. Si el articulo no tiene imagen se muestra un recuadro gris con el codigo, del
+         * mismo tamano, para que todas las tarjetas queden parejas.
+         */
+        function imagenHtml(a) {
+            if (!a.imagen) {
+                return `<div class="d-flex flex-column align-items-center justify-content-center text-secondary">
+                    <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>
+                    <span class="small mt-1">Sin imagen</span></div>`;
+            }
+            return `<div><img src="${a.imagen}" class="w-100 h-100 object-fit-contain p-2" alt="${esc(a.nombre)}" loading="lazy">
+                <span class="badge text-bg-warning position-absolute top-0 start-0 m-1 solo-ejemplo">imagen de ejemplo</span></div>`;
+        }
+
+        function pintarProductos() {
+            $('#productos').innerHTML = ARTICULOS.map((a) => `
+            <div class="col">
+                <div class="card h-100 shadow-sm border-2 overflow-hidden" data-articulo="${a.id}">
+                    <div class="ratio ratio-16x9 bg-body-tertiary border-bottom">${imagenHtml(a)}</div>
+                    <div class="card-body p-2 d-flex flex-column">
+                        <span class="fw-semibold lh-sm nombre-2-lineas" title="${esc(a.nombre)}">${esc(a.nombre)}</span>
+                        <span class="text-secondary small mt-1"><span class="font-monospace">${a.codigo}</span> · por ${a.unidad}</span>
+                        <span class="fs-5 fw-semibold mt-auto mb-1">${soles(conIgv(a))}</span>
+                        <div class="input-group">
+                            <button class="btn btn-outline-secondary btn-lg px-2 flex-fill" type="button" data-menos="${a.id}">−</button>
+                            <input class="form-control form-control-lg text-center px-1" inputmode="numeric" value="0" data-cantidad="${a.id}">
+                            <button class="btn btn-primary btn-lg px-2 flex-fill" type="button" data-mas="${a.id}">+</button>
+                        </div>
+                    </div>
+                </div>
+            </div>`).join('');
+        }
+        pintarProductos();
+
+        $('#productos').addEventListener('click', (e) => {
+            const mas = e.target.closest('[data-mas]');
+            const menos = e.target.closest('[data-menos]');
+            if (!mas && !menos) return;
+            const id = (mas || menos).dataset.mas || (mas || menos).dataset.menos;
+            S.cantidades[id] = Math.max(0, (S.cantidades[id] || 0) + (mas ? 1 : -1));
+            pintarCotizacion();
+        });
+        $('#productos').addEventListener('input', (e) => {
+            const i = e.target.closest('[data-cantidad]');
+            if (!i) return;
+            i.value = i.value.replace(/\D/g, '').slice(0, 4);
+            S.cantidades[i.dataset.cantidad] = Number(i.value || 0);
+            pintarCotizacion(i);
+        });
+
+        /** Cada linea como la calcula NetSuite: importe = cantidad x tarifa, y el IGV por linea. */
+        function lineasDe(cantidades) {
+            return ARTICULOS.filter((a) => cantidades[a.id] > 0).map((a) => {
+                const cantidad = cantidades[a.id];
+                const importe = r2(cantidad * a.tarifa);
+                const igv = r2(importe * 0.18);
+                return { a, cantidad, importe, igv, total: r2(importe + igv) };
+            });
+        }
+        function totalesDe(lineas) {
+            const subtotal = r2(lineas.reduce((s, l) => s + l.importe, 0));
+            const igv = r2(lineas.reduce((s, l) => s + l.igv, 0));
+            return { subtotal, igv, total: r2(subtotal + igv) };
+        }
+
+        function irCotizacion() {
+            $$('.cot-cliente').forEach((e) => { e.textContent = S.cliente.nombre; });
+            $$('.cot-documento').forEach((e) => {
+                e.textContent = `${S.documento.length === 8 ? 'DNI' : 'RUC'} ${S.documento} · +51 ${S.cliente.celular}`;
+            });
+            pintarCotizacion();
+            mostrar('cotizacion');
+        }
+
+        function pintarCotizacion(enfocado) {
+            $$('[data-articulo]').forEach((card) => {
+                const q = S.cantidades[card.dataset.articulo] || 0;
+                card.classList.toggle('border-primary', q > 0);
+                const input = card.querySelector('[data-cantidad]');
+                if (input !== enfocado) input.value = q;
+            });
+            const lineas = lineasDe(S.cantidades);
+            const t = totalesDe(lineas);
+            $('#lineas').innerHTML = lineas.map((l) => `
+                <div class="d-flex justify-content-between gap-2 mb-1">
+                    <span class="text-truncate" title="${esc(l.a.nombre)}">${l.cantidad} × ${esc(l.a.nombre)}</span><span class="text-nowrap">${soles(l.total)}</span>
+                </div>`).join('');
+            $('#sin-lineas').classList.toggle('d-none', lineas.length > 0);
+            $('#t-subtotal').textContent = soles(t.subtotal);
+            $('#t-igv').textContent = soles(t.igv);
+            $('#t-total').textContent = soles(t.total);
+            $('#btn-generar').disabled = !lineas.length;
+            const cajas = lineas.reduce((n, l) => n + l.cantidad, 0);
+            $('#bt-cantidad').textContent = lineas.length
+                ? `${lineas.length} producto(s) · ${cajas} ${cajas === 1 ? 'caja' : 'cajas'}` : 'Sin productos';
+            $('#bt-total').textContent = soles(t.total);
+            $('#bt-generar').disabled = !lineas.length;
+        }
+
+        function generar() {
+            const lineas = lineasDe(S.cantidades);
+            if (!lineas.length) return avisar('Agrega al menos un producto.');
+            cargando('Creando la estimacion en NetSuite...', 2, () => {
+                const t = totalesDe(lineas);
+                S.cotizacion = {
+                    numero: 'COT-' + String(siguiente++).padStart(6, '0'),
+                    fecha: 'hoy', cliente: S.cliente.nombre,
+                    documento: `${S.documento.length === 8 ? 'DNI' : 'RUC'} ${S.documento}`,
+                    total: t.total, estado: 'Abierta', lineas: lineas.map((l) => [l.a, l.cantidad])
+                };
+                COTIZACIONES.unshift(S.cotizacion);
+                S.chat = false;
+                S.pdf = false;
+                pintarEnvio();
+                mostrar('envio');
+            });
+        }
+
+        /* ============================================================
+           PASO 3: ENVIO Y PDF
+           ============================================================ */
+
+        /** La vista previa sigue la plantilla PDF de San Jorge. En la app real lo dibuja jsPDF. */
+        function pdfHtml(c) {
+            const lineas = lineasDe(Object.fromEntries(c.lineas.map(([a, q]) => [a.id, q])));
+            const t = totalesDe(lineas);
+            const vence = c.fecha === 'hoy' ? masDias(feria?.vigencia || 15) : '(fecha + 15 dias)';
+            return `
+            <div class="bg-white shadow-sm mx-auto p-3 p-md-4 small" style="max-width: 640px; font-size: .8rem">
+                <div class="d-flex justify-content-between align-items-start border-bottom border-2 border-primary pb-2 mb-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="bg-primary text-white fw-bold rounded px-2 py-1">SAN JORGE</span>
+                        <span class="text-secondary">Panaderia San Jorge S.A.</span>
+                    </div>
+                    <div class="text-end">
+                        <div class="fw-bold fs-6 text-primary">COTIZACION</div>
+                        <div>N.° ${esc(c.numero)}</div>
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-7"><span class="text-secondary">Cliente</span><br><b>${esc(c.cliente)}</b><br>${esc(c.documento)}</div>
+                    <div class="col-5 text-end"><span class="text-secondary">Fecha</span> ${c.fecha === 'hoy' ? hoy : esc(c.fecha)}<br>
+                        <span class="text-secondary">Valida hasta</span> ${vence}</div>
+                </div>
+                <div class="table-responsive"><table class="table table-sm table-bordered mb-2">
+                    <thead class="table-light"><tr><th>Item</th><th>Producto</th><th class="text-end">Cantidad</th><th>Unidad</th>
+                        <th class="text-end">Precio unit. con IGV</th><th class="text-end">Total</th></tr></thead>
+                    <tbody>${lineas.map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.a.nombre)}</td><td class="text-end">${l.cantidad}</td>
+                        <td>${l.a.unidad}</td><td class="text-end text-nowrap">${soles(conIgv(l.a))}</td><td class="text-end text-nowrap">${soles(l.total)}</td></tr>`).join('')}</tbody>
+                </table></div>
+                <div class="d-flex justify-content-end mb-3">
+                    <table class="table table-sm w-auto mb-0">
+                        <tr><td class="text-secondary">Subtotal</td><td class="text-end">${soles(t.subtotal)}</td></tr>
+                        <tr><td class="text-secondary">IGV (18 %)</td><td class="text-end">${soles(t.igv)}</td></tr>
+                        <tr class="fw-bold"><td>TOTAL</td><td class="text-end">${soles(t.total)}</td></tr>
+                    </table>
+                </div>
+                <p class="mb-2"><b>Condiciones:</b> Precios incluyen IGV · Pago al contado · Entrega previa coordinacion.</p>
+                <div class="border-top pt-2 text-secondary">DANIELA VALERIA SAENZ PERALTA · Area Comercial · Panaderia San Jorge</div>
+            </div>`;
+        }
+
+        function pintarEnvio() {
+            const c = S.cotizacion;
+            $('#env-numero').textContent = c.numero;
+            $('#env-cliente').textContent = `${c.cliente} · ${c.documento} · ${soles(c.total)}`;
+            $('#env-celular').textContent = '+51 ' + S.cliente.celular;
+            $('#env-pdf').innerHTML = pdfHtml(c);
+            marcar('#btn-chat', S.chat, 'Abrir chat');
+            marcar('#btn-compartir', S.pdf, 'Compartir PDF');
+        }
+
+        function marcar(sel, hecho, texto) {
+            $(sel).textContent = hecho ? '✓ Hecho' : texto;
+            $(sel).classList.toggle('btn-outline-success', hecho);
+            $(sel).classList.toggle('btn-success', !hecho);
+        }
+
+        /* ============================================================
+           LISTADO
+           ============================================================ */
+
+        const ESTADOS = { Abierta: 'text-bg-warning', Procesada: 'text-bg-success', Vencida: 'text-bg-secondary' };
+
+        function pintarHoy() {
+            const deHoy = COTIZACIONES.filter((c) => c.fecha === 'hoy');
+            $('#hoy').innerHTML = deHoy.length ? deHoy.slice(0, 4).map((c) => `
+                <button type="button" class="list-group-item list-group-item-action" data-ver="${c.numero}">
+                    <div class="d-flex justify-content-between"><span class="fw-semibold">${c.numero}</span>
+                        <span class="badge ${ESTADOS[c.estado]}">${c.estado === 'Procesada' ? 'Orden de venta' : c.estado}</span></div>
+                    <span class="d-block">${esc(c.cliente)}</span>
+                    <span class="text-secondary small">${soles(c.total)}</span>
+                </button>`).join('') : '<span class="text-secondary small">Todavia no hay cotizaciones hoy.</span>';
+        }
+
+        function pintarListado() {
+            const texto = $('#filtro-texto').value.trim().toUpperCase();
+            const todas = $('#filtro-fecha').value === 'todas';
+            const lista = COTIZACIONES.filter((c) => (todas || c.fecha === 'hoy')
+                && (!texto || c.cliente.toUpperCase().includes(texto) || c.documento.includes(texto)));
+            $('#listado').innerHTML = lista.length ? lista.map((c) => `
+                <div class="list-group-item">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                        <div>
+                            <span class="fw-semibold">${c.numero}</span>
+                            <span class="badge ${ESTADOS[c.estado]} ms-1">${c.estado === 'Procesada' ? 'Orden de venta' : c.estado}</span>
+                            <span class="d-block">${esc(c.cliente)}</span>
+                            <span class="d-block text-secondary small">${esc(c.documento)} · ${c.fecha === 'hoy' ? hoy : esc(c.fecha)}</span>
+                        </div>
+                        <div class="text-end">
+                            <span class="d-block fw-semibold">${soles(c.total)}</span>
+                            <button class="btn btn-sm btn-outline-secondary mt-1" type="button" data-ver="${c.numero}">Ver PDF</button>
+                        </div>
+                    </div>
+                </div>`).join('') : '<div class="list-group-item text-secondary">No hay cotizaciones con ese filtro.</div>';
+            $('#listado-conteo').textContent = `${lista.length} cotizacion(es) · ${soles(r2(lista.reduce((s, c) => s + c.total, 0)))}`;
+        }
+        $('#filtro-texto').addEventListener('input', pintarListado);
+        $('#filtro-fecha').addEventListener('change', pintarListado);
+
+        document.addEventListener('click', (e) => {
+            const v = e.target.closest('[data-ver]');
+            if (!v) return;
+            const c = COTIZACIONES.find((x) => x.numero === v.dataset.ver);
+            $('#modal-pdf-titulo').textContent = `Cotizacion ${c.numero}`;
+            $('#modal-pdf-cuerpo').innerHTML = pdfHtml(c);
+            bootstrap.Modal.getOrCreateInstance($('#modal-pdf')).show();
+        });
+
+        /* ============================================================
+           ACCIONES Y NAVEGACION
+           ============================================================ */
+
+        const ACCIONES = {
+            'volver': () => { avisar(''); mostrar('documento'); },
+            'ir-cotizacion': continuarExistente,
+            'guardar-cliente': guardarCliente,
+            'generar': generar,
+            'chat': () => { S.chat = true; pintarEnvio(); avisarToast(`Se abre WhatsApp con +51 ${S.cliente.celular} (simulado).`); },
+            'compartir': () => { if (S.cotizacion) { S.pdf = true; pintarEnvio(); } avisarToast('Se abre el menu de compartir de la tablet con el PDF (simulado).'); },
+            'descargar': () => avisarToast('Se descarga el PDF de la cotizacion (simulado).'),
+            'nueva': () => { S = nuevoEstado(); $('#documento').value = ''; ayudaDocumento(); pintarHoy(); mostrar('documento'); }
+        };
+        document.addEventListener('click', (e) => {
+            const b = e.target.closest('[data-accion]');
+            if (b && ACCIONES[b.dataset.accion]) ACCIONES[b.dataset.accion]();
+            const ir = e.target.closest('[data-ir]');
+            if (ir) { e.preventDefault(); if (feria) vista(ir.dataset.ir); }
+        });
+
+        $('#sim-aplicar').addEventListener('click', () => {
+            sim.ferias = $('#sim-ferias').value;
+            sim.correo = $('#sim-correo').checked;
+            sim.bloquear = $('#sim-bloquear').checked;
+            sim.api = $('#sim-api').checked;
+            ponerImagenes($('#sim-imagenes').checked);
+            pintarProductos();
+            bootstrap.Offcanvas.getInstance($('#simulacion')).hide();
+            elegirFeria();
+        });
+
+        elegirFeria();
+    </script>
+</body>
+
+</html>

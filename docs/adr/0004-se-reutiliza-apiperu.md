@@ -49,10 +49,11 @@ trajo los datos y así no se gasta una segunda consulta.
 
 - No se contrata nada.
 - La vendedora ve el nombre antes de guardar al cliente.
-- **El token va en un parámetro del script.** No se escribe en el código ni en
-  ningún documento.
+- **El token va en el record de configuración** (ADR 0001). No se escribe en
+  el código ni en ningún documento.
 - Si la API falla o no encuentra el documento, la vendedora escribe el nombre
   y la dirección a mano y la venta sigue.
-- Con DNI la API no da dirección: se escribe a mano.
+- Con RUC la API da la dirección y el código de ubigeo. Con DNI no da
+  dirección: la vendedora la escribe y elige el distrito (ADR 0007).
 - Depende de un servicio que también usa la creación de clientes de NetSuite:
   si se agota la cuota, fallan los dos.

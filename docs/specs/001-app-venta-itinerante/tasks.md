@@ -20,6 +20,8 @@ revisa (ver `CLAUDE.md`).
       app, trabajar en Producción (26/11).
 - [x] **C** Mockups del record de configuración, de la estimación y del
       cliente nuevo (26/11).
+- [x] **C** Comprobar en el formulario de cliente nuevo de Producción y en
+      los 749 clientes recientes qué campos hay que llenar (26/11; ADR 0007).
 - [x] **C** Escribir `CLAUDE.md`, `README.md`, `CHANGELOG.md`, los ADR y esta
       spec (26/11).
 
@@ -30,18 +32,15 @@ Las de San Jorge se llevan también en `claude/pendientes-venta-itinerante.md`
 (claude.ai). Ninguna impide empezar: son valores de la ficha o de una
 constante.
 
-- [ ] **E** ¿Quedan fijos "Tipo de registro = Nuevo" y "Zona de venta = Casco
-      Urbano" para todos los clientes nuevos?
-- [ ] **E** El formulario de cliente tiene "SJ - Departamento de venta", "SJ -
-      Provincia de venta" y "SJ - Distrito de venta". ¿Se dejan vacíos en el
-      cliente nuevo? Llenarlos pide la tabla de equivalencias que se dejó
-      fuera.
 - [ ] **C** Abrir las pestañas Ventas, Finanzas y Documento electrónico del
       cliente y confirmar en cuál está cada campo del mockup.
-- [ ] **SJ** ¿El departamento de la estimación es `Comercial : Institucional`
-      (238)? Se propuso por la categoría del cliente.
-- [ ] **SJ** ¿La categoría es 15 INSTITUCIONALES o 24 INSTITUCIONALES2? Se
-      arranca con 15.
+- [x] **SJ** Departamento de la estimación: `Comercial : Moderno` (235).
+      Reunión del 27/11/2026.
+- [x] **SJ** Categoría: 15 INSTITUCIONALES. Subcategoría: ITINERANTE (id 42),
+      creada el 27/11/2026.
+- [x] **SJ** Vigencia de la cotización: 15 días.
+- [x] **C** Dirección del cliente: lleva ubigeo en campos propios
+      (`plan.md`, sección 3).
 - [ ] **SJ** El nombre real de la feria y sus fechas de vigencia. Se arranca
       con "Feria SJ 2026".
 
@@ -61,19 +60,45 @@ constante.
 - [ ] **E** / **C** Ver cómo queda el representante de ventas: está en la
       pestaña "Equipo de ventas", no en la cabecera.
 - [ ] **E** Convertir esa estimación en orden de venta con el botón estándar.
+- [ ] **E** / **C** Al crear el primer cliente de prueba, ver que los valores
+      por defecto del formulario (estado, moneda, términos, tipo de registro)
+      también se ponen cuando el cliente se crea por código, que el ID queda
+      `C-<documento>` y que aparecen el PE Código recaudador y la Exención
+      del PST.
+- [ ] **E** / **C** Al cambiar el teléfono de un cliente existente desde la
+      app, ver que el cambio quede en las Notas del sistema del cliente.
+- [ ] **SJ** Subir la imagen de los 8 artículos en "Item Display Image"
+      (pestaña Web Store): hoy ningún artículo la tiene.
 - [ ] **C** Comprobar que el token de apiperu.dev del User Event "PE UE
-      Customer Vendor" responde desde un Suitelet.
+      Customer Vendor" responde desde un Suitelet y que devuelve el ubigeo
+      con el RUC.
+- [ ] **E** / **C** Al crear el primer cliente, ver si al poner "PE Ubigeo"
+      NetSuite llena solo PE Cod Ubigeo, PE Departamento, Provincia y PE
+      Distrito.
+- [ ] **E** / **C** En la primera estimación, ver si el departamento de la
+      línea ("Negocio", lo pone NetSuite) está bien o debe ser el de la
+      cabecera.
 
 
 ## Desarrollo
 
-Se detalla cuando esté aprobado el plan de código.
+El detalle y lo que se prueba en cada paso está en `plan.md`, sección 5.5.
+Claude escribe el código; Ernesto despliega, prueba y hace los commits.
 
-- [ ] Record de configuración `customrecord_sj_conf_feria` y la ficha de la
-      primera feria.
-- [ ] Paso 1: cliente (buscar, consultar apiperu.dev, crear).
-- [ ] Paso 2: cotización (tarjetas de artículos con precio).
-- [ ] Paso 3: crear la estimación.
-- [ ] PDF con jsPDF y compartir por WhatsApp.
-- [ ] Listado de estimaciones de la app.
-- [ ] Prueba en la tablet real.
+- [x] **E** Aprobar el plan de código (27/11).
+- [x] **C** Rol de la vendedora: tiene "SJ - Vendedor" y "SJ - Director de
+      Ventas"; la audiencia del despliegue son los dos (27/11).
+
+Sábado 28/11:
+
+- [ ] 1. Record, objeto del script, `getFerias`, `getInicio` y la página con
+      el paso 2. **E** crea la ficha "Feria SJ 2026".
+- [ ] 2. `buscarCliente` y `getUbigeos`, con el paso 1 en pantalla.
+- [ ] 3. `crearCliente` y `actualizarCliente`. Primer cliente de prueba.
+
+Domingo 29/11:
+
+- [ ] 4. `crearEstimacion`. Primera estimación de prueba.
+- [ ] 5. PDF, "Abrir chat" y "Compartir PDF", en la tablet real.
+- [ ] 6. `getCotizaciones`, `getCotizacion` y el listado.
+- [ ] 7. Botón atrás, errores, recorrido final y limpieza de las pruebas.
