@@ -42,45 +42,52 @@ constante.
 - [x] **C** Dirección del cliente: lleva ubigeo en campos propios
       (`plan.md`, sección 3).
 - [ ] **SJ** El nombre real de la campaña y sus fechas de vigencia. Se arranca
-      con "Feria SJ 2026".
+      con "Feria SJ 2026". Las fechas van en "Vigencia desde" y "Vigencia hasta"
+      del record de configuración (hoy vacías: vigente siempre); con "Vigencia
+      hasta" la campaña se cierra sola. No se toca código.
 
 
 ## Antes de programar
 
-- [ ] **C** / **E** Escribir el plan de código (`plan.md`, sección 5): archivos,
-      carpetas y pantallas, siguiendo los proyectos de referencia.
-- [ ] **E** Aprobar el plan de código.
+- [x] **C** / **E** Escribir el plan de código (`plan.md`, sección 5): archivos,
+      carpetas y pantallas, siguiendo los proyectos de referencia (27/11).
+- [x] **E** Aprobar el plan de código (27/11).
 
 
 ## Por comprobar en Producción
 
-- [ ] **E** Crear la primera estimación de prueba: en Producción la función
+- [x] **E** Crear la primera estimación de prueba (29/11: N.° 2; después se
+      configuró el prefijo COT- y la última fue COT-10): en Producción la función
       está habilitada pero nunca se creó una. Ver que el formulario, la
       numeración y los scripts de la localización no fallen.
-- [ ] **E** / **C** Ver cómo queda el representante de ventas: está en la
-      pestaña "Equipo de ventas", no en la cabecera.
-- [ ] **E** Convertir esa estimación en orden de venta con el botón estándar.
+- [x] **E** / **C** Ver cómo queda el representante de ventas: está en la
+      pestaña "Equipo de ventas", no en la cabecera (29/11: quien usa la app si
+      es representante de ventas; si no, el vendedor de respaldo, ADR 0010).
+- [x] **E** Convertir esa estimación en orden de venta (29/11: no se prueba; la
+      conversión no es parte de la app).
 - [x] **E** / **C** Al crear el primer cliente de prueba, ver que los valores
       por defecto del formulario (estado, moneda, términos, tipo de registro)
       también se ponen cuando el cliente se crea por código, que el ID queda
       `C-<documento>` y que aparece el PE Código recaudador (28/11: OK).
-- [ ] **C** Ver la Exención del PST en un cliente creado por la app.
+- [x] **C** Exención del PST (29/11: no aplica: es un impuesto de Canadá; NetSuite
+      lo pone solo y la app no lo toca).
 - [x] **E** / **C** Al cambiar el teléfono de un cliente existente desde la
       app, ver que el cambio quede en las Notas del sistema del cliente
       (28/11: OK).
 - [x] **E** / **C** Cliente inactivo con el mismo documento (28/11: se creaba un
       duplicado con código temporal; ahora se reactiva, ADR 0009).
 - [ ] **SJ** Subir la imagen de los 8 artículos en "Item Display Image"
-      (pestaña Web Store): hoy ningún artículo la tiene.
+      (pestaña Web Store): ya la tiene 0105099 PANETON CASITA POESSIA (29/11);
+      faltan los otros 7.
 - [x] **C** Comprobar que el token de apiperu.dev del User Event "PE UE
       Customer Vendor" responde desde un Suitelet y que devuelve el ubigeo
       con el RUC.
 - [x] **E** / **C** Al crear el primer cliente, ver si al poner "PE Ubigeo"
       NetSuite llena solo PE Cod Ubigeo, PE Departamento, Provincia y PE
       Distrito (28/11: el código los manda todos y quedan bien).
-- [ ] **E** / **C** En la primera estimación, ver si el departamento de la
-      línea ("Negocio", lo pone NetSuite) está bien o debe ser el de la
-      cabecera.
+- [ ] **SJ** Departamento de la línea: la app no lo toca y NetSuite pone el
+      del artículo ("Negocio"); la cabecera lleva Comercial : Moderno. San
+      Jorge lo revisa en sus pruebas e indica si así está bien (Ernesto, 29/11).
 
 
 ## Desarrollo
@@ -115,9 +122,37 @@ Sábado 28/11:
 
 Domingo 29/11:
 
-- [ ] 4. `crearEstimacion`, con el campo nuevo "Campaña venta itinerante"
-      (`custbody_sj_campana_venta_itin`, ADR 0005). Primera estimación de
-      prueba; ver que el campo pase a la orden de venta al convertirla.
-- [ ] 5. PDF, "Abrir chat" y "Compartir PDF", en la tablet real.
-- [ ] 6. `getCotizaciones`, `getCotizacion` y el listado.
-- [ ] 7. Botón atrás, errores, recorrido final y limpieza de las pruebas.
+- [x] 4. `crearEstimacion`, con el campo nuevo "SJ Campaña Venta Itinerante"
+      (`custbody_sj_camp_venta_itin`, ADR 0005) (29/11: estimación de prueba
+      N.° 2 correcta: campo, formulario 236, equipo de ventas, almacén,
+      departamento, caduca, precios e IGV. La conversión a orden de venta no
+      se prueba: no es parte de la app).
+- [x] 4b. **E** Eliminar las estimaciones de prueba: 2, 3, 4 y COT-5 a COT-10
+      (29/11: eliminadas, motivo "Otro", nota "PRUEBA"; la campaña quedó sin
+      estimaciones). También se eliminó el cliente de prueba C-20100047218 (BCP),
+      creado al probar el vendedor de respaldo. LGMG MAQUINARIAS se queda: es un
+      cliente real (lo creó E-1409 a mano el 28/11); NetSuite le puso "Fecha de
+      inicio" 29/11/2026 con la primera estimación y se deja así.
+- [x] 5. PDF, "Abrir chat" y "Compartir PDF" (29/11: plantilla de San Jorge
+      aprobada, `plan.md` sección 3b; código listo. Se prueba en la laptop y en el
+      celular: no hay tablet. Probado en la laptop: Ver, Descargar, Compartir
+      (descarga) y Abrir chat funcionan. Falta probar Compartir en un celular).
+- [x] 6. `getCotizaciones`, `getCotizacion` y el listado (29/11: probado en
+      Producción; filtra por campaña y nota, ADR 0005. "Ver PDF" en cada fila y
+      en "Hoy" abre la cotización con Ver, Descargar y Compartir PDF. El buscador
+      busca por número, cliente o documento).
+- [x] 7. Botón atrás, errores, recorrido final y limpieza de las pruebas (29/11:
+      ver `plan.md`, sección 5.4. Además salieron y se resolvieron:
+      - el vendedor es quien usa la app, con vendedor de respaldo (ADR 0010);
+      - "Reintentar" no duplica: `externalid` `APP-VIT-<usuario>-<8>` (ADR 0011);
+      - el total del carrito se calcula como NetSuite (resuelve el S/ 119.99);
+      - "atrás" con el PDF o la vista rápida abiertos solo los cierra, y el menú
+        ☰ del celular se cierra solo.
+      La apariencia en tablet horizontal se deja como está.)
+
+Pendiente:
+
+- [ ] **E** Probar con el rol de Daniela (SJ - Vendedor): que entre, que no vea
+      el aviso amarillo y que la cotización salga a su nombre
+      (`APP-VIT-80973-…`). El lunes.
+- [ ] **E** Probar "Compartir PDF" en el celular (opcional).

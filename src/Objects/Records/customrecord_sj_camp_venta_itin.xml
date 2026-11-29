@@ -158,7 +158,7 @@
       <searchdefault></searchdefault>
       <searchlevel>2</searchlevel>
       <selectrecordtype>-103</selectrecordtype>
-      <showinlist>T</showinlist>
+      <showinlist>F</showinlist>
       <sourcefilterby></sourcefilterby>
       <sourcefrom></sourcefrom>
       <sourcelist></sourcelist>
@@ -288,7 +288,7 @@
       <storevalue>T</storevalue>
       <subtab>[scriptid=customrecord_sj_camp_venta_itin.tab_sj_cvi_est_cliente]</subtab>
     </customrecordcustomfield>
-    <customrecordcustomfield scriptid="custrecord_sj_cvi_vendedor">
+    <customrecordcustomfield scriptid="custrecord_sj_cvi_vendedor_respaldo">
       <accesslevel>2</accesslevel>
       <aidescription></aidescription>
       <allowquickadd>F</allowquickadd>
@@ -306,11 +306,11 @@
       <encryptatrest>F</encryptatrest>
       <fieldtype>SELECT</fieldtype>
       <globalsearch>F</globalsearch>
-      <help>Representante de ventas de la estimacion y del cliente nuevo.</help>
+      <help>Solo se usa si quien genera la cotización no es representante de ventas en NetSuite. Si lo es, la estimación y el cliente nuevo salen a su nombre.</help>
       <isformula>F</isformula>
-      <ismandatory>T</ismandatory>
+      <ismandatory>F</ismandatory>
       <isparent>F</isparent>
-      <label>Vendedor asignado</label>
+      <label>Vendedor de respaldo</label>
       <linktext></linktext>
       <maxlength></maxlength>
       <maxvalue></maxvalue>

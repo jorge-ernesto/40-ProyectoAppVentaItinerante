@@ -52,7 +52,8 @@ La app solo pone lo que NetSuite no pone solo:
   vacíos y tienen el mismo valor en todos los clientes; y **PE Generación
   Automática, siempre desmarcado**.
 - **Del registro de la campaña:** categoría, nivel de precio, cuenta por cobrar y
-  representante de ventas, que son los que tiene la mayoría de los clientes; y
+  representante de ventas, que son los que tiene la mayoría de los clientes (el
+  representante es quien usa la app o el vendedor de respaldo, ADR 0010); y
   la **subcategoría**, que pidió San Jorge en la reunión del 27/11/2026
   (ITINERANTE, id 42, ligada a la categoría 15 INSTITUCIONALES).
 - **De la tablet:** el documento, el celular (va en el campo "Teléfono") y el
