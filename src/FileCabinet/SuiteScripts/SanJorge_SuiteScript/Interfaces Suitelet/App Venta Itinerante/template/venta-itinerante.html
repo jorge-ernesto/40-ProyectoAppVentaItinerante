@@ -58,14 +58,86 @@
             border-color: var(--sj-rojo);
         }
 
-        /* Con la barra del total abajo, el contenido y los avisos suben para no quedar tapados */
+        /* ========== INICIO: ESTILOS DEL CARRITO PARA QUE SE VEA MODERNO ========== */
+
+        /* ============================================================
+           TARJETA DE PRODUCTO (solo del carrito)
+           Estas clases son especificas del carrito: las usan solo las tarjetas de producto del
+           paso 2 (Cotizacion, #productos), su vista rapida (#modal-qv) y el total del resumen
+           (destello), la barra del total abajo (body.con-barra) y el nombre en 3 lineas. No se
+           usan en otras pantallas de la app, y cada regla va atada a su contenedor (#productos,
+           #modal-qv, #t-total, #bt-total y body.con-barra) para que no se puedan aplicar
+           en otro lado aunque alguien reuse el nombre de una clase.
+
+           Version B "Foto entera" de docs/diseno/mockup-carrito.html, elegida por
+           Ernesto el 29/11/2026 (plan.md, seccion 5.4). Casi todo es Bootstrap; aca va solo lo
+           que Bootstrap no trae: el recuadro 4:3 blanco, los efectos y las animaciones.
+           El rojo sale de --sj-rojo, el mismo de toda la pagina.
+           ============================================================ */
+
+        /* La tarjeta: esquinas redondeadas y un borde invisible que se vuelve rojo al
+           seleccionarla (cuando tiene cantidad). La sombra roja y la transicion hacen que el
+           cambio se note sin ser brusco. Al tocarla se achica un poco, como un boton. */
+        #productos .card-prod { border: 2px solid transparent; border-radius: 1rem; transition: border-color .2s, box-shadow .2s, transform .15s; }
+        #productos .card-prod.sel { border-color: var(--sj-rojo); box-shadow: 0 .5rem 1.2rem rgba(var(--sj-rojo-rgb), .15); }
+        #productos .card-prod:active { transform: scale(.985); }
+
+        /* La foto: recuadro 4:3 con fondo blanco, como las tiendas en linea. La imagen va entera
+           (contain), sin recortar ni deformar, aunque no sea 4:3: lo que sobra queda blanco y
+           no se nota. Solo la tarjeta con foto (con-foto) muestra la lupa y abre la vista
+           rapida. */
+        #productos .foto { position: relative; aspect-ratio: 4 / 3; background: #fff; overflow: hidden; }
+        #productos .foto { cursor: pointer; }
+        #productos .foto.con-foto { cursor: zoom-in; }
+        #productos .foto img { width: 100%; height: 100%; object-fit: contain; transition: transform .35s ease; }
+
+        /* Zoom suave al pasar el mouse. Solo en equipos con mouse (laptop): en la tablet no hay
+           "pasar por encima", y sin este media query la foto quedaria agrandada al tocarla. */
+        @media (hover: hover) { #productos .foto.con-foto:hover img { transform: scale(1.06); } }
+
+        /* El circulo blanco con la lupa, abajo a la derecha de la foto: avisa que se puede
+           ampliar. La lupa es un SVG (no el emoji, que cada sistema dibuja distinto), en el azul
+           de Bootstrap (--bs-primary original, #0d6efd) como en el mockup (Ernesto, 29/11/2026). */
+        #productos .foto .lupa { position: absolute; right: .5rem; bottom: .5rem; width: 2rem; height: 2rem; border-radius: 50%; background: rgba(255, 255, 255, .9); box-shadow: 0 .1rem .4rem rgba(0, 0, 0, .15); display: grid; place-items: center; color: #0d6efd; }
+
+        /* Sin foto: el icono y "Sin imagen" centrados, en un blanco con un degradado muy suave
+           para que se distinga de una foto con fondo blanco. */
+        #productos .sin-foto { width: 100%; height: 100%; display: grid; place-items: center; color: #adb5bd; background: linear-gradient(135deg, #fff, #f3f4f6); }
+
+        /* La burbuja roja con la cantidad, arriba a la izquierda de la foto. Esta oculta y solo
+           aparece cuando la tarjeta esta seleccionada; el numero lo pone pintarCotizacion(). */
+        #productos .burbuja { position: absolute; top: .5rem; left: .5rem; min-width: 2rem; height: 2rem; padding: 0 .55rem; border-radius: 1rem; background: var(--sj-rojo); color: #fff; font-weight: 700; display: none; align-items: center; justify-content: center; box-shadow: 0 .2rem .6rem rgba(var(--sj-rojo-rgb), .35); }
+        #productos .card-prod.sel .burbuja { display: inline-flex; }
+
+        /* Animaciones al agregar. animar() en el script quita y vuelve a poner la clase para que
+           se repitan en cada toque.
+           - pop: la burbuja crece un 35 % y vuelve (un "salto"), para confirmar que se sumo.
+           - destello: la fila del total (la palabra "Total" y el monto, y en la barra de abajo el
+             conteo y el monto) se tine de rojo claro y se apaga, para que se vea que cambio. */
+        #productos .pop { animation: pop .35s ease; }
+        @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
+        #t-total-fila.destello, #bt-resumen.destello { animation: destello .6s ease; border-radius: .375rem; }
+        @keyframes destello { 0% { background: rgba(var(--sj-rojo-rgb), .18); } 100% { background: transparent; } }
+
+        /* La casilla de la cantidad, entre el "-" y el "+": angosta, para que el "+" ocupe el
+           resto (agregar es la accion principal). Lleva el borde normal de Bootstrap para que se
+           note que se puede tocar y escribir (ventas de 20 o 50 cajas). */
+        #productos .cant-prod { max-width: 4rem; }
+
+        /* La foto de la vista rapida (modal-qv): 4:3 blanca y entera, igual que en la tarjeta. Sin
+           foto, el mismo "Sin imagen" de la tarjeta.
+           En tablet vertical va arriba y a todo el ancho; el tope de 55 % del alto de la pantalla
+           deja ver el boton "+ Agregar" sin bajar. */
+        #modal-qv .qv-foto { background: #fff; aspect-ratio: 4 / 3; max-height: 55vh; }
+        #modal-qv .qv-foto img { width: 100%; height: 100%; object-fit: contain; }
+        #modal-qv .sin-foto { width: 100%; height: 100%; display: grid; place-items: center; color: #adb5bd; background: linear-gradient(135deg, #fff, #f3f4f6); }
+
+        /* La barra del total abajo (#barra-total) aparece solo en el paso 2 y en pantallas
+           angostas (tablet vertical y celular): body.con-barra la pone mostrar(). Mientras esta,
+           el contenido y los avisos suben para no quedar tapados. */
         @media (max-width: 991.98px) {
             body.con-barra {
                 padding-bottom: 90px;
-            }
-
-            body.con-barra #btn-ver-mockup {
-                bottom: 80px !important;
             }
 
             body.con-barra .toast-container {
@@ -73,16 +145,20 @@
             }
         }
 
-        /* El nombre del articulo en 2 lineas como maximo, para que todas las tarjetas midan lo mismo.
-           El nombre completo sale al mantener el dedo (title) y en el resumen */
-        .nombre-2-lineas {
+        /* El nombre del articulo en 3 lineas como maximo, para que todas las tarjetas midan lo
+           mismo y se lea la presentacion, que suele ir al final ("3 CJ X 1.5 KG"). El nombre
+           completo sale al mantener el dedo (title) y en la vista rapida. Al tocarlo abre la
+           vista rapida, igual que la foto. */
+        #productos .nombre-3-lineas {
             display: -webkit-box;
-            -webkit-line-clamp: 2;
+            -webkit-line-clamp: 3;
             -webkit-box-orient: vertical;
             overflow: hidden;
-            min-height: 2.5em;
+            min-height: 3.75em;
+            cursor: pointer;
         }
 
+        /* =========== FIN: ESTILOS DEL CARRITO PARA QUE SE VEA MODERNO =========== */
     </style>
 </head>
 
@@ -100,7 +176,7 @@
                     <li class="nav-item"><a class="nav-link active text-nowrap" href="#" data-ir="venta">Nueva venta</a></li>
                     <li class="nav-item"><a class="nav-link text-nowrap" href="#" data-ir="listado">Cotizaciones</a></li>
                 </ul>
-                <!-- La campaña y la usuaria en un desplegable, como "Tema" en la PWA: asi la barra
+                <!-- La campaña y el usuario en un desplegable, como "Tema" en la PWA: asi la barra
                     mide 56 px, igual que la PWA y el Recorrido, y no se parte en la tablet vertical -->
                 <div class="dropdown my-2 my-md-0 d-none" id="nav-campana-caja">
                     <button class="btn btn-sm btn-outline-light dropdown-toggle text-truncate" style="max-width: 260px"
@@ -110,7 +186,7 @@
                         <li><span class="dropdown-item-text" id="nav-campana-nombre"></span></li>
                         <li><span class="dropdown-item-text small text-secondary" id="nav-almacen"></span></li>
                         <li><hr class="dropdown-divider"></li>
-                        <li><h6 class="dropdown-header">Usuaria</h6></li>
+                        <li><h6 class="dropdown-header">Usuario</h6></li>
                         <li><span class="dropdown-item-text small" id="nav-usuario"></span></li>
                         <li class="d-none" data-varias-campanas><hr class="dropdown-divider"></li>
                         <li class="d-none" data-varias-campanas><button class="dropdown-item" type="button"
@@ -139,6 +215,9 @@
                 <li class="list-group-item flex-fill text-center" data-paso="2">2. Cotizacion</li>
                 <li class="list-group-item flex-fill text-center" data-paso="3">3. Envio</li>
             </ol>
+
+            <!-- El usuario no es representante de ventas: los registros van a nombre del respaldo (ADR 0010) -->
+            <div class="alert alert-warning d-none" id="aviso-vendedor"></div>
 
             <div class="alert alert-danger d-none d-flex flex-wrap align-items-center justify-content-between gap-2" id="aviso">
                 <span id="aviso-texto"></span>
@@ -367,8 +446,11 @@
                                     <dd class="col-7 text-end text-nowrap mb-1" id="t-subtotal">S/ 0.00</dd>
                                     <dt class="col-5 fw-normal text-secondary text-nowrap">IGV 18%</dt>
                                     <dd class="col-7 text-end text-nowrap mb-1" id="t-igv">S/ 0.00</dd>
-                                    <dt class="col-5 fw-semibold">Total</dt>
-                                    <dd class="col-7 text-end text-nowrap fw-semibold mb-0 fs-5" id="t-total">S/ 0.00</dd>
+                                    <!-- "Total" y el monto en una sola fila, para que el destello sea un solo bloque -->
+                                    <div class="col-12 d-flex justify-content-between align-items-baseline" id="t-total-fila">
+                                        <dt class="fw-semibold fs-5">Total</dt>
+                                        <dd class="text-end text-nowrap fw-semibold mb-0 fs-5" id="t-total">S/ 0.00</dd>
+                                    </div>
                                 </dl>
                                 <p class="text-secondary small mt-2 mb-2">Precios con IGV de la lista Itinerante. El total
                                     final lo calcula NetSuite.</p>
@@ -418,8 +500,12 @@
                                         </div>
                                     </div>
                                 </div>
-                                <button class="btn btn-outline-secondary w-100 mb-3" type="button"
-                                    data-accion="descargar">Descargar PDF</button>
+                                <div class="d-grid gap-2 mb-3">
+                                    <button class="btn btn-outline-secondary" type="button"
+                                        data-accion="ver">Ver PDF</button>
+                                    <button class="btn btn-outline-secondary" type="button"
+                                        data-accion="descargar">Descargar PDF</button>
+                                </div>
                                 <p class="text-secondary small">La orden de venta la crea la oficina con el boton
                                     estandar de la estimacion.</p>
                                 <div class="d-grid">
@@ -444,8 +530,7 @@
             <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
                 <div>
                     <h1 class="h5 mb-0">Cotizaciones</h1>
-                    <span class="text-secondary small">Las estimaciones creadas desde la app (nota "Creado desde App
-                        Venta Itinerante")</span>
+                    <span class="text-secondary small">Las estimaciones creadas desde la app en esta campaña</span>
                 </div>
                 <button class="btn btn-primary" type="button" data-ir="venta">Nueva venta</button>
             </div>
@@ -459,7 +544,7 @@
                         </select>
                     </div>
                     <div class="flex-fill">
-                        <label class="form-label fw-semibold" for="filtro-texto">Cliente o documento</label>
+                        <label class="form-label fw-semibold" for="filtro-texto">Número, cliente o documento</label>
                         <input class="form-control" id="filtro-texto" type="search" placeholder="Buscar">
                     </div>
                 </div>
@@ -505,6 +590,31 @@
         </div>
     </div>
 
+    <!-- ===== Modal: vista rapida del producto (al tocar su foto) ===== -->
+    <div class="modal fade" id="modal-qv" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 overflow-hidden" style="border-radius: 1rem">
+                <div class="row g-0">
+                    <div class="col-lg-7 qv-foto" id="qv-foto"></div>
+                    <div class="col-lg-5 p-4 d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <span class="text-secondary small font-monospace" id="qv-codigo"></span>
+                            <button class="btn-close" type="button" data-bs-dismiss="modal"></button>
+                        </div>
+                        <h2 class="h5 mt-2" id="qv-nombre"></h2>
+                        <span class="text-secondary small mb-3" id="qv-unidad"></span>
+                        <span class="fs-3 fw-semibold mb-3" id="qv-precio"></span>
+                        <div class="mt-auto d-flex align-items-center gap-2">
+                            <button class="btn btn-outline-secondary btn-lg px-3" type="button" id="qv-menos">−</button>
+                            <span class="fs-4 fw-semibold text-center" style="min-width: 2.5rem" id="qv-cant">0</span>
+                            <button class="btn btn-primary btn-lg flex-fill text-nowrap" type="button" id="qv-mas">+ Agregar</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- ===== Modal: ver PDF desde el listado ===== -->
     <div class="modal fade" id="modal-pdf" tabindex="-1">
         <div class="modal-dialog modal-lg modal-dialog-scrollable">
@@ -515,6 +625,7 @@
                 </div>
                 <div class="modal-body bg-body-tertiary" id="modal-pdf-cuerpo"></div>
                 <div class="modal-footer">
+                    <button class="btn btn-outline-secondary" type="button" data-accion="ver">Ver PDF</button>
                     <button class="btn btn-outline-secondary" type="button" data-accion="descargar">Descargar
                         PDF</button>
                     <button class="btn btn-success" type="button" data-accion="compartir">Compartir PDF</button>
@@ -527,7 +638,7 @@
         En tablet horizontal el resumen ya esta al costado, asi que se oculta (d-lg-none) -->
     <div class="fixed-bottom bg-body border-top shadow d-lg-none d-none" id="barra-total">
         <div class="container d-flex align-items-center justify-content-between gap-3 py-2" style="max-width: 1240px">
-            <div>
+            <div id="bt-resumen">
                 <span class="d-block text-secondary small text-nowrap" id="bt-cantidad">Sin productos</span>
                 <span class="fw-semibold fs-4" id="bt-total">S/ 0.00</span>
             </div>
@@ -547,6 +658,8 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- El PDF de la cotizacion se arma en el navegador, como en la PWA (ADR 0002) -->
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
 
     <script>
         /* ============================================================
@@ -560,7 +673,8 @@
         const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) =>
             ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-        const r2 = (n) => Math.round(n * 100) / 100;
+        // Redondeo a 2 decimales, mitad hacia arriba como NetSuite. EPSILON evita que 1.005 quede en 1.00
+        const r2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
         const soles = (n) => 'S/ ' + Number(n || 0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
         const fechaLima = (d) => new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima' }).format(d);
         const hoy = fechaLima(new Date());
@@ -613,7 +727,7 @@
         let S = nuevoEstado();
 
         function nuevoEstado() {
-            return { pantalla: 'documento', documento: '', cliente: null, cantidades: {}, cotizacion: null, chat: false, pdf: false };
+            return { pantalla: 'documento', documento: '', cliente: null, cantidades: {}, cotizacion: null, chat: false, pdf: false, identificador: null };
         }
 
         const toast = new bootstrap.Toast($('#toast'), { delay: 3500 });
@@ -636,8 +750,9 @@
         }
         $('#btn-reintentar').addEventListener('click', () => { const r = reintentar; avisar(''); if (r) r(); });
 
-        function mostrar(pantalla) {
+        function mostrar(pantalla, desdeHistorial = false) {
             S.pantalla = pantalla;
+            anotarEnHistorial({ pantalla }, desdeHistorial);
             $$('[data-bs-toggle="popover"]').forEach((e) => bootstrap.Popover.getInstance(e)?.hide());
             $$('[data-pantalla]').forEach((s) => s.classList.toggle('d-none', s.dataset.pantalla !== pantalla));
             $('#barra-total').classList.toggle('d-none', pantalla !== 'cotizacion');
@@ -651,6 +766,103 @@
             });
             window.scrollTo({ top: 0 });
         }
+
+        /* ----- Boton atras (plan.md, seccion 5.4) -----
+           La app es una sola pagina: sin esto, "atras" (la flecha del navegador, el boton o el
+           gesto de la tablet) saldria de la app y se perderian el cliente y el carrito. Cada
+           pantalla se anota en el historial del navegador, asi "atras" vuelve a la anterior.
+           "Cargando" no se anota: es de paso. */
+
+        /** Anota la pantalla en el historial, salvo que ya este o que venga del propio historial. */
+        function anotarEnHistorial(estado, desdeHistorial) {
+            if (desdeHistorial || estado.pantalla === 'cargando') return;
+            const actual = history.state || {};
+            if (actual.pantalla === estado.pantalla && actual.vista === estado.vista) return;
+            if (!actual.pantalla) history.replaceState(estado, '');
+            else history.pushState(estado, '');
+        }
+
+        /**
+         * Al ir "atras" (o "adelante"), muestra la pantalla anotada. Si esa pantalla ya no tiene
+         * sus datos, va al documento:
+         * - Despues de crear la estimacion no se vuelve al carrito: la venta ya esta en NetSuite
+         *   y volver a generar la duplicaria. "Atras" desde el envio empieza una venta nueva.
+         * - Sin cliente no hay carrito ni pantalla de cliente.
+         * - El cliente nuevo que ya se creo vuelve como cliente existente.
+         */
+        // Las ventanas (el PDF del listado y la vista rapida) son un paso del historial: con una
+        // abierta, "atras" solo la cierra y deja la pantalla de abajo. Si se cierra con la X o
+        // tocando afuera, se saca ese paso del historial sin mover la pantalla (saltarPop)
+        let saltarPop = false;
+        ['#modal-pdf', '#modal-qv'].forEach((sel) => {
+            const ventana = $(sel);
+            ventana.addEventListener('shown.bs.modal', () => {
+                if (history.state?.modal !== ventana.id) history.pushState({ ...(history.state || {}), modal: ventana.id }, '');
+            });
+            ventana.addEventListener('hidden.bs.modal', () => {
+                if (history.state?.modal === ventana.id) {
+                    saltarPop = true;
+                    history.back();
+                }
+            });
+        });
+
+        window.addEventListener('popstate', (e) => {
+            const estado = e.state || {};
+            if (saltarPop) {
+                saltarPop = false;
+                return;
+            }
+            if (!campana || !estado.pantalla) return;
+
+            // "Atras" con una ventana abierta: solo se cierra
+            const abierta = document.querySelector('#modal-pdf.show, #modal-qv.show');
+            if (abierta) return bootstrap.Modal.getInstance(abierta)?.hide();
+
+            // "Adelante" hacia una ventana que ya se cerro: se salta ese paso
+            if (estado.modal) {
+                saltarPop = true;
+                return history.back();
+            }
+
+            if (estado.vista === 'listado') return vista('listado', true);
+            vista('venta', true);
+
+            let destino = estado.pantalla;
+            const ventaCerrada = S.cotizacion && destino !== 'envio';
+            if (ventaCerrada) {
+                S = nuevoEstado();
+                $('#documento').value = '';
+                ayudaDocumento();
+                destino = 'documento';
+            }
+            if (destino === 'envio' && !S.cotizacion) destino = 'documento';
+            if (['existente', 'nuevo', 'cotizacion'].includes(destino) && !S.cliente) destino = 'documento';
+            if (destino === 'cotizacion') return irCotizacion(true);
+
+            // El cliente nuevo ya se creo en NetSuite: "atras" lo muestra como existente (no se
+            // puede volver a crear). Se reemplaza la entrada del historial para no repetirla
+            if (destino === 'nuevo' && S.cliente.id) {
+                history.replaceState({ pantalla: 'existente' }, '');
+                avisar('');
+                return abrirExistente(S.cliente);
+            }
+
+            avisar('');
+            mostrar(destino, true);
+            if (destino !== estado.pantalla) history.replaceState({ pantalla: destino }, '');
+        });
+
+        /**
+         * Con una venta a medias (cliente elegido o productos en el carrito, sin estimacion
+         * creada), el navegador pregunta antes de cerrar la pestana, recargar o salir de la app.
+         */
+        window.addEventListener('beforeunload', (e) => {
+            const enCurso = !S.cotizacion && (S.cliente || Object.values(S.cantidades).some((q) => q > 0));
+            if (!enCurso) return;
+            e.preventDefault();
+            e.returnValue = '';
+        });
 
         /**
          * Muestra "cargando" mientras se espera a NetSuite. Si falla, vuelve a la pantalla de
@@ -670,7 +882,17 @@
             }
         }
 
-        function vista(nombre) {
+        /**
+         * Cierra el menu de la hamburguesa (celular). Al elegir una opcion el menu se queda abierto
+         * y tapa la pantalla nueva; en una pantalla ancha no hace nada, el menu no esta colapsado
+         */
+        function cerrarMenu() {
+            const menu = $('#menu');
+            if (menu.classList.contains('show')) bootstrap.Collapse.getOrCreateInstance(menu, { toggle: false }).hide();
+        }
+
+        function vista(nombre, desdeHistorial = false) {
+            if (nombre === 'listado') anotarEnHistorial({ pantalla: S.pantalla, vista: 'listado' }, desdeHistorial);
             $('#vista-venta').classList.toggle('d-none', nombre !== 'venta');
             $('#vista-listado').classList.toggle('d-none', nombre !== 'listado');
             if (nombre === 'listado') {
@@ -681,6 +903,7 @@
                 document.body.classList.add('con-barra');
             }
             $$('[data-ir].nav-link').forEach((a) => a.classList.toggle('active', a.dataset.ir === nombre));
+            cerrarMenu();
             if (nombre === 'listado') cargarListado();
             if (nombre === 'venta') pintarHoy();
         }
@@ -744,12 +967,15 @@
                 campana = r.campana;
                 articulos = r.articulos;
                 cotizacionesHoy = r.cotizaciones;
+                campana.logo = r.logo || '';
+                logoPdf = null;
                 $('#nav-campana').textContent = campana.nombre;
                 $('#nav-campana-nombre').textContent = campana.nombre;
                 $('#nav-almacen').textContent = `Almacen ${campana.almacen} · Lista ${campana.lista_precios}`;
                 $('#nav-campana-caja').classList.remove('d-none');
                 pintarProductos();
                 pintarHoy();
+                avisoVendedor(r.vendedor);
                 mostrar('documento');
                 if (!articulos.length) {
                     avisar('Esta campaña no tiene articulos con precio en su lista de precios. Avisa al administrador.');
@@ -757,7 +983,26 @@
             });
         }
 
-        $('#nav-cambiar').addEventListener('click', elegirCampana);
+        /**
+         * Si el usuario no es representante de ventas en NetSuite, avisa a nombre de quien se
+         * registraran los clientes nuevos y las cotizaciones: el vendedor de respaldo de la
+         * campaña. Sin respaldo, el servidor no deja crear nada (ADR 0010).
+         * @param {Object} vendedor - { id, nombre, respaldo }
+         */
+        function avisoVendedor(vendedor) {
+            const caja = $('#aviso-vendedor');
+            if (!vendedor || !vendedor.respaldo) return caja.classList.add('d-none');
+
+            caja.innerHTML = vendedor.id
+                ? `Tu usuario no es representante de ventas en NetSuite. Los clientes nuevos y las cotizaciones
+                   se registraran a nombre del vendedor de respaldo <b>${esc(vendedor.nombre)}</b>.
+                   Si es un error, avisa a San Jorge.`
+                : `Tu usuario no es representante de ventas en NetSuite y la campaña no tiene vendedor de respaldo:
+                   no podras crear clientes ni cotizaciones. Avisa a San Jorge.`;
+            caja.classList.remove('d-none');
+        }
+
+        $('#nav-cambiar').addEventListener('click', () => { cerrarMenu(); elegirCampana(); });
 
         $('#campanas').addEventListener('click', (e) => {
             const b = e.target.closest('[data-campana]');
@@ -1155,58 +1400,100 @@
          */
         function imagenHtml(a) {
             if (!a.imagen) {
-                return `<div class="d-flex flex-column align-items-center justify-content-center text-secondary">
-                    <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                return `<div class="sin-foto"><div class="text-center">
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                         <rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>
-                    <span class="small mt-1">Sin imagen</span></div>`;
+                    <span class="small d-block">Sin imagen</span></div></div>`;
             }
-            return `<div><img src="${esc(a.imagen)}" class="w-100 h-100 object-fit-contain p-2" alt="${esc(a.nombre)}" loading="lazy"></div>`;
+            return `<img src="${esc(a.imagen)}" alt="${esc(a.nombre)}" loading="lazy">
+                <span class="lupa" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span>`;
         }
 
         function pintarProductos() {
             $('#productos').innerHTML = articulos.map((a) => `
             <div class="col">
-                <div class="card h-100 shadow-sm border-2 overflow-hidden" data-articulo="${esc(a.id)}">
-                    <div class="ratio ratio-16x9 bg-body-tertiary border-bottom">${imagenHtml(a)}</div>
+                <div class="card h-100 shadow-sm card-prod overflow-hidden" data-articulo="${esc(a.id)}">
+                    <div class="foto border-bottom ${a.imagen ? 'con-foto' : ''}" data-foto="${esc(a.id)}">${imagenHtml(a)}<span class="burbuja" data-burbuja>0</span></div>
                     <div class="card-body p-2 d-flex flex-column">
-                        <span class="fw-semibold lh-sm nombre-2-lineas" title="${esc(a.nombre)}">${esc(a.nombre)}</span>
+                        <span class="fw-semibold lh-sm nombre-3-lineas" title="${esc(a.nombre)}" data-foto="${esc(a.id)}">${esc(a.nombre)}</span>
                         <span class="text-secondary small mt-1"><span class="font-monospace">${esc(a.codigo)}</span> · por ${esc(a.unidad)}</span>
                         <span class="fs-5 fw-semibold mt-auto mb-1">${soles(conIgv(a))}</span>
-                        <div class="input-group">
-                            <button class="btn btn-outline-secondary btn-lg px-2 flex-fill" type="button" data-menos="${esc(a.id)}">−</button>
-                            <input class="form-control form-control-lg text-center px-1" inputmode="numeric" value="0" data-cantidad="${esc(a.id)}">
-                            <button class="btn btn-primary btn-lg px-2 flex-fill" type="button" data-mas="${esc(a.id)}">+</button>
+                        <div class="d-flex align-items-center gap-1">
+                            <button class="btn btn-outline-secondary btn-lg px-3" type="button" data-menos="${esc(a.id)}">−</button>
+                            <input class="form-control form-control-lg text-center px-1 fw-semibold cant-prod" inputmode="numeric" value="0" data-cantidad="${esc(a.id)}">
+                            <button class="btn btn-primary btn-lg flex-fill" type="button" data-mas="${esc(a.id)}">+</button>
                         </div>
                     </div>
                 </div>
             </div>`).join('');
         }
 
+        /** Suma o resta una unidad; al sumar, la burbuja de la foto da un salto. */
+        function cambiarCantidad(id, d) {
+            S.cantidades[id] = Math.max(0, (S.cantidades[id] || 0) + d);
+            S.identificador = null;
+            pintarCotizacion(null, true);
+            if (d > 0) animar(document.querySelector(`[data-articulo="${CSS.escape(String(id))}"] [data-burbuja]`), 'pop');
+            if (S.vistaRapida === String(id)) $('#qv-cant').textContent = S.cantidades[id] || 0;
+        }
+
+        /** Repite una animacion de CSS aunque ya se haya hecho antes. */
+        function animar(el, clase) {
+            if (!el) return;
+            el.classList.remove(clase);
+            void el.offsetWidth;
+            el.classList.add(clase);
+        }
+
+        /** Vista rapida: la foto en grande, con el precio y los botones para agregar. */
+        function abrirVistaRapida(id) {
+            const a = articulos.find((x) => String(x.id) === String(id));
+            if (!a) return;
+            S.vistaRapida = String(a.id);
+            // Sin foto, el mismo "Sin imagen" de la tarjeta: la vista rapida sirve igual para leer
+            // el nombre completo y agregar
+            $('#qv-foto').innerHTML = a.imagen ? `<img src="${esc(a.imagen)}" alt="${esc(a.nombre)}">` : imagenHtml(a);
+            $('#qv-codigo').textContent = a.codigo;
+            $('#qv-nombre').textContent = a.nombre;
+            $('#qv-unidad').textContent = `por ${a.unidad} · precio con IGV`;
+            $('#qv-precio').textContent = soles(conIgv(a));
+            $('#qv-cant').textContent = S.cantidades[a.id] || 0;
+            bootstrap.Modal.getOrCreateInstance($('#modal-qv')).show();
+        }
+
         $('#productos').addEventListener('click', (e) => {
             const mas = e.target.closest('[data-mas]');
             const menos = e.target.closest('[data-menos]');
-            if (!mas && !menos) return;
-            const id = (mas || menos).dataset.mas || (mas || menos).dataset.menos;
-            S.cantidades[id] = Math.max(0, (S.cantidades[id] || 0) + (mas ? 1 : -1));
-            pintarCotizacion();
+            if (mas || menos) return cambiarCantidad((mas || menos).dataset.mas || (mas || menos).dataset.menos, mas ? 1 : -1);
+            const foto = e.target.closest('[data-foto]');
+            if (foto) abrirVistaRapida(foto.dataset.foto);
         });
+        $('#qv-mas').addEventListener('click', () => cambiarCantidad(S.vistaRapida, 1));
+        $('#qv-menos').addEventListener('click', () => cambiarCantidad(S.vistaRapida, -1));
+        $('#modal-qv').addEventListener('hidden.bs.modal', () => { S.vistaRapida = null; });
+
         $('#productos').addEventListener('input', (e) => {
             const i = e.target.closest('[data-cantidad]');
             if (!i) return;
             i.value = i.value.replace(/\D/g, '').slice(0, 4);
             S.cantidades[i.dataset.cantidad] = Number(i.value || 0);
+            S.identificador = null;
             pintarCotizacion(i);
         });
 
         /**
-         * Cada linea como la calcula NetSuite: importe = cantidad x tarifa, y el IGV por linea.
-         * Es solo para mostrar: el total que vale es el que devuelve NetSuite al guardar.
+         * Cada linea como la calcula NetSuite: importe = cantidad x tarifa, y el IGV por linea
+         * sobre cantidad x tarifa SIN redondear; cada uno se redondea a 2 decimales y el total es
+         * la suma. Verificado el 29/11/2026 con las 9 estimaciones de prueba (2 a COT-10): da
+         * igual linea por linea. Antes el IGV salia del importe ya redondeado: 1 panetón de
+         * S/ 120.00 daba S/ 119.99 y COT-10 S/ 6,059.99 en vez de S/ 6,060.00.
          */
         function lineasDe(cantidades) {
             return articulos.filter((a) => cantidades[a.id] > 0).map((a) => {
                 const cantidad = cantidades[a.id];
                 const importe = r2(cantidad * a.tarifa);
-                const igv = r2(importe * 0.18);
+                const igv = r2(cantidad * a.tarifa * 0.18);
                 return { a, cantidad, importe, igv, total: r2(importe + igv) };
             });
         }
@@ -1216,19 +1503,20 @@
             return { subtotal, igv, total: r2(subtotal + igv) };
         }
 
-        function irCotizacion() {
+        function irCotizacion(desdeHistorial = false) {
             $$('.cot-cliente').forEach((e) => { e.textContent = S.cliente.nombre; });
             $$('.cot-documento').forEach((e) => {
                 e.textContent = `${S.documento.length === 8 ? 'DNI' : 'RUC'} ${S.documento} · +51 ${S.cliente.celular}`;
             });
             pintarCotizacion();
-            mostrar('cotizacion');
+            mostrar('cotizacion', desdeHistorial);
         }
 
-        function pintarCotizacion(enfocado) {
+        function pintarCotizacion(enfocado, destello = false) {
             $$('[data-articulo]').forEach((card) => {
                 const q = S.cantidades[card.dataset.articulo] || 0;
-                card.classList.toggle('border-primary', q > 0);
+                card.classList.toggle('sel', q > 0);
+                card.querySelector('[data-burbuja]').textContent = q;
                 const input = card.querySelector('[data-cantidad]');
                 if (input !== enfocado) input.value = q;
             });
@@ -1247,16 +1535,30 @@
             $('#bt-cantidad').textContent = lineas.length
                 ? `${lineas.length} producto(s) · ${cajas} ${cajas === 1 ? 'unidad' : 'unidades'}` : 'Sin productos';
             $('#bt-total').textContent = soles(t.total);
+            if (destello) {
+                animar($('#t-total-fila'), 'destello');
+                animar($('#bt-resumen'), 'destello');
+            }
             $('#bt-generar').disabled = !lineas.length;
         }
 
         function generar() {
             const lineas = lineasDe(S.cantidades);
             if (!lineas.length) return avisar('Agrega al menos un producto.');
+
+            // Un identificador por cotizacion: los ocho primeros caracteres de un UUID, como en la
+            // PWA. El servidor arma con ellos el externalid APP-VIT-<usuario>-<estos 8>. "Reintentar"
+            // reenvia el mismo: si la primera vez se guardo y se perdio la respuesta, NetSuite
+            // devuelve esa estimacion en lugar de crear otra. Si la vendedora cambia el carrito,
+            // es otra cotizacion y se genera uno nuevo (cambiarCantidad lo borra)
+            if (!S.identificador) S.identificador = crypto.randomUUID().slice(0, 8);
+            const identificador = S.identificador;
+
             esperar('Creando la estimacion en NetSuite...', 2, async () => {
                 const r = await pedir('crearEstimacion', {
                     campana_id: campana.id,
                     cliente_id: S.cliente.id,
+                    identificador,
                     lineas: lineas.map((l) => ({ articulo_id: l.a.id, cantidad: l.cantidad }))
                 });
                 S.cotizacion = r;
@@ -1322,6 +1624,312 @@
             marcar('#btn-compartir', S.pdf, 'Compartir PDF');
         }
 
+        /**
+         * El PDF de la cotizacion, con la plantilla que dio San Jorge (0 NOTAS/5 Plantilla PDF.jpeg)
+         *
+         * Usa la cotizacion como la devolvio NetSuite (crearEstimacion / leerEstimacion): los
+         * nombres de los productos van tal cual estan en el articulo.
+         *
+         * Ajustes a la plantilla: "Planchas" es "Cantidad" y "Presentacion" es "Unidad" (ADR
+         * 0006); solo salen las filas de los productos cotizados.
+         *
+         * @param {Function} JsPDF - el constructor de jsPDF
+         * @param {Object} c - { numero, fecha, vence, cliente, documento, correo, contacto, vendedor,
+         *                       lineas: [{ nombre, cantidad, unidad, precio, total }], subtotal, igv, total }
+         * @param {string} [logo] - el logo como data URL (PNG)
+         * @returns {Object} el documento de jsPDF
+         */
+        function pdfCotizacion(JsPDF, c, logo) {
+            const doc = new JsPDF({ unit: 'mm', format: 'a4' });
+
+            const ROJO = [178, 34, 46];
+            const OSCURO = [45, 45, 45];
+            const TEXTO = [33, 33, 33];
+            const GRIS = [120, 120, 120];
+            const LINEA = [205, 205, 205];
+            const FILA = [242, 242, 242];
+
+            const M = 12;                 // margen
+            const ANCHO = 210 - 2 * M;    // 186
+            const FIN = 210 - M;          // 198
+            const soles = (n) => 'S/  ' + Number(n || 0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+            // Una barra roja con su titulo en blanco
+            const barra = (y, titulo, alto = 7) => {
+                doc.setFillColor(...ROJO);
+                doc.rect(M, y, ANCHO, alto, 'F');
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(10);
+                doc.setTextColor(255, 255, 255);
+                doc.text(titulo, M + 2, y + alto / 2 + 1.3);
+            };
+
+            // Un dato con su etiqueta y la linea de abajo, como en la plantilla
+            const dato = (x, y, etiqueta, valor, anchoValor, anchoEtiqueta = 15) => {
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(8.5);
+                doc.setTextColor(...TEXTO);
+                doc.text(etiqueta, x, y);
+                doc.setFont('helvetica', 'normal');
+                const xv = x + anchoEtiqueta;
+                doc.text(doc.splitTextToSize(String(valor || ''), anchoValor)[0] || '', xv, y);
+                doc.setDrawColor(...LINEA);
+                doc.setLineWidth(0.2);
+                doc.line(xv - 1, y + 1.3, xv + anchoValor, y + 1.3);
+            };
+
+            /* ----- Cabecera ----- */
+
+            if (logo) doc.addImage(logo, 'PNG', M + 2, 10, 32, 25.5);
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(20);
+            doc.setTextColor(...OSCURO);
+            doc.text('COTIZACIÓN', FIN, 20, { align: 'right' });
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9);
+            doc.setTextColor(...GRIS);
+            doc.text(`N.°: ${c.numero}`, FIN, 28, { align: 'right' });
+
+            /* ----- Datos del cliente ----- */
+
+            let y = 40;
+            barra(y, 'DATOS DEL CLIENTE');
+            y += 13;
+            const esRuc = /^RUC/.test(c.documento || '');
+            dato(M + 1, y, 'Cliente:', c.cliente, 100);
+            dato(130, y, 'Fecha:', c.fecha, 38, 18);
+            y += 6;
+            dato(M + 1, y, esRuc ? 'RUC:' : 'DNI:', String(c.documento || '').replace(/^(RUC|DNI)\s*/, ''), 100);
+            dato(130, y, 'Contacto:', c.contacto, 38, 18);
+            y += 6;
+            dato(M + 1, y, 'Correo:', c.correo, 100);
+            dato(130, y, 'Vigencia:', c.vence ? `Hasta el ${c.vence}` : '', 38, 18);
+
+            /* ----- Detalle ----- */
+
+            y += 9;
+            barra(y, 'DETALLE DE LA PROPUESTA');
+            y += 7;
+
+            // Columnas: x es donde empieza; los numeros van alineados a la derecha de x + w
+            const COL = [
+                { titulo: 'Ítem', x: M, w: 12, alinear: 'center' },
+                { titulo: 'Producto / Descripción', x: M + 12, w: 86, alinear: 'left' },
+                { titulo: 'Unidad', x: M + 98, w: 20, alinear: 'center' },
+                { titulo: 'Cantidad', x: M + 118, w: 20, alinear: 'center' },
+                { titulo: 'Precio unit. (S/)', x: M + 138, w: 24, alinear: 'right' },
+                { titulo: 'Total (S/)', x: M + 162, w: 24, alinear: 'right' }
+            ];
+            const xTexto = (col) => col.alinear === 'center' ? col.x + col.w / 2 : col.alinear === 'right' ? col.x + col.w - 2 : col.x + 2;
+
+            doc.setFillColor(...OSCURO);
+            doc.rect(M, y, ANCHO, 9, 'F');
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(8.5);
+            doc.setTextColor(255, 255, 255);
+            COL.forEach((col) => doc.text(col.titulo, xTexto(col), y + 5.8, { align: col.alinear }));
+            y += 9;
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8.5);
+            (c.lineas || []).forEach((l, i) => {
+                // El nombre tal cual esta en NetSuite; si es largo, baja a otra linea
+                const nombre = doc.splitTextToSize(String(l.nombre || ''), COL[1].w - 3);
+                const alto = Math.max(6, nombre.length * 3.8 + 2.2);
+
+                if (y + alto > 250) {
+                    doc.addPage();
+                    y = 15;
+                }
+                if (i % 2 === 1) {
+                    doc.setFillColor(...FILA);
+                    doc.rect(M, y, ANCHO, alto, 'F');
+                }
+                doc.setTextColor(...TEXTO);
+                const base = y + 4;
+                doc.text(String(i + 1), xTexto(COL[0]), base, { align: 'center' });
+                doc.text(nombre, xTexto(COL[1]), base);
+                doc.text(String(l.unidad || ''), xTexto(COL[2]), base, { align: 'center' });
+                doc.text(String(l.cantidad), xTexto(COL[3]), base, { align: 'center' });
+                doc.text(soles(l.precio), xTexto(COL[4]), base, { align: 'right' });
+                doc.text(soles(l.total), xTexto(COL[5]), base, { align: 'right' });
+
+                doc.setDrawColor(...LINEA);
+                doc.setLineWidth(0.2);
+                doc.line(M, y + alto, FIN, y + alto);
+                y += alto;
+            });
+
+            /* ----- Totales ----- */
+
+            y += 9;
+            doc.setFontSize(9.5);
+            doc.setTextColor(...TEXTO);
+            doc.setFont('helvetica', 'bold');
+            doc.text('Subtotal', 160, y, { align: 'right' });
+            doc.text(soles(c.subtotal), FIN, y, { align: 'right' });
+            y += 5.5;
+            doc.setFont('helvetica', 'normal');
+            doc.text('IGV (18%)', 160, y, { align: 'right' });
+            doc.text(soles(c.igv), FIN, y, { align: 'right' });
+            y += 3.5;
+            doc.setFillColor(...ROJO);
+            doc.rect(130, y, FIN - 130, 9, 'F');
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(11);
+            doc.setTextColor(255, 255, 255);
+            doc.text('TOTAL', 160, y + 6, { align: 'right' });
+            doc.text(soles(c.total), FIN - 1, y + 6, { align: 'right' });
+
+            /* ----- Condiciones ----- */
+
+            y += 18;
+            barra(y, 'CONDICIONES COMERCIALES');
+            y += 12;
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8.5);
+            doc.setTextColor(...TEXTO);
+            ['Precios: incluyen IGV.', 'Forma de pago: Al contado.', 'Entrega: previa coordinación.'].forEach((t) => {
+                doc.text('•  ' + t, M + 1, y);
+                y += 6;
+            });
+
+            /* ----- Pie ----- */
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(8.5);
+            doc.setTextColor(...OSCURO);
+            doc.text(`${c.vendedor || ''} | Área Comercial | Panadería San Jorge`, 105, 285, { align: 'center' });
+
+            return doc;
+        }
+
+        /* ----- PDF, chat y compartir (paso 5; como la PWA: js/ui/pedido-detalle.js) ----- */
+
+        /** El logo como data URL, para jsPDF. Se pide una vez; sin logo, el PDF sale igual. */
+        let logoPdf = null;
+        async function logoDataUrl() {
+            if (logoPdf !== null) return logoPdf;
+            logoPdf = '';
+            if (!campana || !campana.logo) return logoPdf;
+            try {
+                const blob = await (await fetch(campana.logo)).blob();
+                logoPdf = await new Promise((ok) => {
+                    const lector = new FileReader();
+                    lector.onload = () => ok(String(lector.result));
+                    lector.onerror = () => ok('');
+                    lector.readAsDataURL(blob);
+                });
+            } catch (err) {
+                console.error('logo', err);
+            }
+            return logoPdf;
+        }
+
+        /** La cotizacion abierta desde el listado (ventana "Cotizacion N.°"), o null. */
+        let cotizacionModal = null;
+
+        /** La cotizacion de los botones: la de la ventana si esta abierta, si no la recien creada. */
+        function cotizacionActual() {
+            return $('#modal-pdf').classList.contains('show') && cotizacionModal ? cotizacionModal : S.cotizacion;
+        }
+
+        /**
+         * Abre una cotizacion del listado o de "Hoy": la pide a NetSuite y la muestra con sus
+         * botones para ver, descargar y compartir el PDF.
+         */
+        async function abrirCotizacion(id) {
+            cotizacionModal = null;
+            $('#modal-pdf-titulo').textContent = 'Cotizacion';
+            $('#modal-pdf-cuerpo').innerHTML = '<p class="text-secondary mb-0">Cargando la cotizacion...</p>';
+            bootstrap.Modal.getOrCreateInstance($('#modal-pdf')).show();
+            try {
+                const c = await pedir('getCotizacion', { campana_id: campana.id, id });
+                cotizacionModal = c;
+                $('#modal-pdf-titulo').textContent = `Cotizacion ${c.numero}`;
+                $('#modal-pdf-cuerpo').innerHTML = pdfHtml(c);
+            } catch (err) {
+                $('#modal-pdf-cuerpo').innerHTML = `<div class="alert alert-danger mb-0">${esc(err.message)}</div>`;
+            }
+        }
+
+        /** El PDF de una cotizacion (por defecto, la de los botones). */
+        async function documentoPdf(c = cotizacionActual()) {
+            if (!window.jspdf) throw new Error('No se pudo cargar el generador de PDF. Revisa la conexion y recarga la pagina.');
+            return pdfCotizacion(window.jspdf.jsPDF, c, await logoDataUrl());
+        }
+
+        /** El nombre del archivo: Cotizacion-2-LGMG MAQUINARIAS S.A.C..pdf, sin caracteres raros. */
+        function archivoPdf(c = cotizacionActual()) {
+            return `Cotizacion-${c.numero}-${String(c.cliente || '').replace(/[\\/:*?"<>|]/g, '').trim()}.pdf`;
+        }
+
+        /**
+         * Abre el PDF en una pestana nueva, sin descargarlo: lo muestra el visor del propio
+         * dispositivo, con sus botones de imprimir y compartir (igual que "Ver" en la PWA).
+         */
+        async function verPdf() {
+            try {
+                window.open((await documentoPdf()).output('bloburl'), '_blank');
+            } catch (err) {
+                avisar(err.message);
+            }
+        }
+
+        async function descargarPdf() {
+            try {
+                (await documentoPdf()).save(archivoPdf());
+            } catch (err) {
+                avisar(err.message);
+            }
+        }
+
+        /**
+         * Abre el menu de compartir del dispositivo con el PDF, donde esta WhatsApp. En una
+         * laptop casi nunca se puede compartir un archivo: ahi se descarga para enviarlo a mano.
+         */
+        async function compartirPdf() {
+            try {
+                const doc = await documentoPdf();
+                const nombre = archivoPdf();
+                const adjunto = new File([doc.output('blob')], nombre, { type: 'application/pdf' });
+
+                if (!navigator.canShare || !navigator.canShare({ files: [adjunto] })) {
+                    doc.save(nombre);
+                    avisarToast('Este dispositivo no puede compartir archivos: se descargo el PDF para enviarlo.');
+                } else {
+                    // Cancelar el menu de compartir tira un error, y no es un problema
+                    try {
+                        await navigator.share({ files: [adjunto], title: nombre });
+                    } catch (err) {
+                        if (err.name === 'AbortError') return;
+                        throw err;
+                    }
+                }
+                // El "✓ Hecho" es solo de la cotizacion recien creada, no de la del listado
+                if (cotizacionActual() === S.cotizacion) {
+                    S.pdf = true;
+                    pintarEnvio();
+                }
+            } catch (err) {
+                avisar('No se pudo compartir el PDF: ' + err.message);
+            }
+        }
+
+        /** Abre WhatsApp con el celular del cliente y un saludo con los datos de la cotizacion. */
+        function abrirChat() {
+            const c = S.cotizacion;
+            let numero = String(c.contacto || '').replace(/\D/g, '');
+            if (numero.length === 9) numero = '51' + numero;
+            const texto = `Hola, le saluda ${c.vendedor || 'Panaderia San Jorge'} de Panaderia San Jorge. `
+                + `Le envio la cotizacion N.° ${c.numero} por ${soles(c.total)}, vigente hasta el ${c.vence}. `
+                + 'En un momento le comparto el PDF.';
+            window.open(`https://wa.me/${numero}?text=${encodeURIComponent(texto)}`, '_blank');
+            S.chat = true;
+            pintarEnvio();
+        }
+
         function marcar(sel, hecho, texto) {
             $(sel).textContent = hecho ? '✓ Hecho' : texto;
             $(sel).classList.toggle('btn-outline-success', hecho);
@@ -1345,11 +1953,11 @@
 
         function pintarHoy() {
             $('#hoy').innerHTML = cotizacionesHoy.length ? cotizacionesHoy.slice(0, 4).map((c) => `
-                <div class="list-group-item">
+                <button type="button" class="list-group-item list-group-item-action" data-ver="${esc(c.id)}">
                     <div class="d-flex justify-content-between"><span class="fw-semibold">${esc(c.numero)}</span>${insignia(c)}</div>
                     <span class="d-block">${esc(c.cliente)}</span>
                     <span class="text-secondary small">${soles(c.total)}</span>
-                </div>`).join('') : '<span class="text-secondary small">Todavia no hay cotizaciones hoy.</span>';
+                </button>`).join('') : '<span class="text-secondary small">Todavia no hay cotizaciones hoy.</span>';
         }
 
         let listado = [];
@@ -1370,6 +1978,7 @@
         function pintarListado() {
             const texto = $('#filtro-texto').value.trim().toUpperCase();
             const lista = listado.filter((c) => !texto
+                || String(c.numero).toUpperCase().includes(texto)
                 || String(c.cliente).toUpperCase().includes(texto) || String(c.documento).includes(texto));
             $('#listado').innerHTML = lista.length ? lista.map((c) => `
                 <div class="list-group-item">
@@ -1382,6 +1991,7 @@
                         </div>
                         <div class="text-end">
                             <span class="d-block fw-semibold">${soles(c.total)}</span>
+                            <button class="btn btn-sm btn-outline-secondary mt-1" type="button" data-ver="${esc(c.id)}">Ver PDF</button>
                         </div>
                     </div>
                 </div>`).join('') : '<div class="list-group-item text-secondary">No hay cotizaciones con ese filtro.</div>';
@@ -1399,14 +2009,17 @@
             'ir-cotizacion': continuarExistente,
             'guardar-cliente': guardarCliente,
             'generar': generar,
-            'chat': () => avisarToast('Abrir chat: se completa en el paso 5.'),
-            'compartir': () => avisarToast('Compartir PDF: se completa en el paso 5.'),
-            'descargar': () => avisarToast('Descargar PDF: se completa en el paso 5.'),
+            'chat': abrirChat,
+            'compartir': compartirPdf,
+            'ver': verPdf,
+            'descargar': descargarPdf,
             'nueva': () => { S = nuevoEstado(); $('#documento').value = ''; ayudaDocumento(); pintarHoy(); mostrar('documento'); }
         };
         document.addEventListener('click', (e) => {
             const b = e.target.closest('[data-accion]');
             if (b && ACCIONES[b.dataset.accion]) ACCIONES[b.dataset.accion]();
+            const v = e.target.closest('[data-ver]');
+            if (v) abrirCotizacion(v.dataset.ver);
             const ir = e.target.closest('[data-ir]');
             if (ir) { e.preventDefault(); if (campana) vista(ir.dataset.ir); }
         });

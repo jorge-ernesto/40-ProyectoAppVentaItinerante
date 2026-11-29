@@ -67,7 +67,7 @@ define(['./SJ.Library.Helper', 'N'],
                     search.createColumn({ name: 'custrecord_sj_cvi_departamento', label: 'Departamento' }),
                     search.createColumn({ name: 'custrecord_sj_cvi_dias_vigencia', label: 'Vigencia de la cotizacion' }),
                     search.createColumn({ name: 'custrecord_sj_cvi_lista_precios', label: 'Lista de precios' }),
-                    search.createColumn({ name: 'custrecord_sj_cvi_vendedor', label: 'Vendedor asignado' }),
+                    search.createColumn({ name: 'custrecord_sj_cvi_vendedor_respaldo', label: 'Vendedor de respaldo' }),
                     search.createColumn({ name: 'custrecord_sj_cvi_categoria', label: 'Categoria del cliente nuevo' }),
                     search.createColumn({ name: 'custrecord_sj_cvi_subcategoria', label: 'Subcategoria del cliente nuevo' }),
                     search.createColumn({ name: 'custrecord_sj_cvi_cuenta_cobrar', label: 'Cuenta por cobrar' }),
@@ -96,7 +96,8 @@ define(['./SJ.Library.Helper', 'N'],
                     dias_vigencia: Number(row.getValue('custrecord_sj_cvi_dias_vigencia')) || 0,
                     lista_precios_id: row.getValue('custrecord_sj_cvi_lista_precios'),
                     lista_precios: row.getText('custrecord_sj_cvi_lista_precios'),
-                    vendedor_id: row.getValue('custrecord_sj_cvi_vendedor'),
+                    vendedor_respaldo_id: row.getValue('custrecord_sj_cvi_vendedor_respaldo'),
+                    vendedor_respaldo: row.getText('custrecord_sj_cvi_vendedor_respaldo'),
                     categoria_id: row.getValue('custrecord_sj_cvi_categoria'),
                     subcategoria_id: row.getValue('custrecord_sj_cvi_subcategoria'),
                     cuenta_cobrar_id: row.getValue('custrecord_sj_cvi_cuenta_cobrar'),
@@ -201,16 +202,17 @@ define(['./SJ.Library.Helper', 'N'],
         /******************/
 
         /**
-         * Obtiene las estimaciones creadas desde la app en el almacen de una campaña
+         * Obtiene las estimaciones creadas desde la app en una campaña
          *
-         * Se reconocen por su nota (ESTIMATE_MEMO), igual que las ordenes de venta de la App de
-         * Pedidos. Si alguien cambia la nota de una estimacion a mano, deja de salir aca.
+         * Filtra por la nota (ESTIMATE_MEMO, las creo la app) y por el campo "SJ Campaña Venta
+         * Itinerante" (custbody_sj_camp_venta_itin, de esta campaña) (ADR 0005, 29/11/2026). Si
+         * alguien cambia la nota o la campaña de una estimacion a mano, deja de salir aca.
          *
-         * @param {string} almacenId - Id interno del almacen de la campaña
+         * @param {string} campanaId - Id interno de la campaña
          * @param {boolean} soloHoy - true para las de hoy, false para todas
          * @returns {Array} [{ id, numero, fecha, cliente, documento, total, estado, estado_id }], las ultimas primero
          */
-        function getDataCotizaciones(almacenId, soloHoy) {
+        function getDataCotizaciones(campanaId, soloHoy) {
 
             // Debug
             log.debug('', 'getDataCotizaciones start');
@@ -226,7 +228,7 @@ define(['./SJ.Library.Helper', 'N'],
                 'AND',
                 ['memo', 'is', ESTIMATE_MEMO],
                 'AND',
-                ['location', 'anyof', almacenId]
+                ['custbody_sj_camp_venta_itin', 'anyof', campanaId]
             ];
 
             if (soloHoy) {

@@ -34,9 +34,9 @@ Ernesto. Si no está claro, se le pregunta.
 
 Lo que se decide en una conversación se anota en su documento ese mismo día.
 
-**El proyecto está en definición (26/11/2026).** Todo lo escrito en `docs/`
-puede cambiar: cuando algo se redefine, el documento se reescribe o se quita,
-no se le agrega un parche encima. Un ADR que deja de valer se marca como
+**El proyecto está en Producción (29/11/2026); falta probar con el rol de la
+vendedora.** Todo lo escrito en `docs/` puede cambiar: cuando algo se redefine,
+el documento se reescribe o se quita, no se le agrega un parche encima. Un ADR que deja de valer se marca como
 reemplazado o se elimina.
 
 

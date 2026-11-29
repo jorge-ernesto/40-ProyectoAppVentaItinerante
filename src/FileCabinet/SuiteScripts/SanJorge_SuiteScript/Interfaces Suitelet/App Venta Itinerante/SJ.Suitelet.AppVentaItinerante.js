@@ -15,7 +15,7 @@ define(['./lib/SJ.Library.Search', './lib/SJ.Library.Helper', 'N'],
 
     function (objSearch, objHelper, N) {
 
-        const { log, file, error, runtime, https, record, search } = N;
+        const { log, file, error, runtime, https, record, search, format } = N;
 
         /******************/
 
@@ -28,6 +28,42 @@ define(['./lib/SJ.Library.Search', './lib/SJ.Library.Helper', 'N'],
             let user = runtime.getCurrentUser();
 
             return { id: String(user.id), nombre: user.name };
+        }
+
+        /**
+         * El vendedor de la venta (equipo de ventas de la estimacion y salesrep del cliente nuevo)
+         *
+         * Es quien esta usando la app, si en NetSuite es representante de ventas. Si no lo es
+         * (un supervisor, o quien prueba), el "Vendedor de respaldo" de la campaña. NetSuite no
+         * acepta como vendedor a un empleado que no es representante de ventas.
+         *
+         * @param {Object} campana - Como la devuelve getCampana
+         * @returns {Object} { id, nombre, respaldo } con respaldo true si es el de la campaña;
+         *          id vacio si el usuario no es representante y la campaña no tiene respaldo
+         */
+        function getVendedor(campana) {
+            let usuario = getUsuario();
+            let empleado = search.lookupFields({ type: 'employee', id: usuario.id, columns: ['issalesrep'] });
+
+            if (empleado.issalesrep) return { id: usuario.id, nombre: usuario.nombre, respaldo: false };
+
+            // El nombre tal cual NetSuite, sin el codigo E-... (como en el PDF)
+            let nombre = String(campana.vendedor_respaldo || '').replace(/^E-\S+\s+/, '');
+            return { id: String(campana.vendedor_respaldo_id || ''), nombre, respaldo: true };
+        }
+
+        /**
+         * El id del vendedor para crear un registro. Si no hay, no se crea nada
+         *
+         * @param {Object} campana - Como la devuelve getCampana
+         * @returns {string} id del empleado
+         */
+        function getVendedorId(campana) {
+            let vendedor = getVendedor(campana);
+            if (!vendedor.id) {
+                errorParaLaPagina('SALESREP_NOT_FOUND', 'Tu usuario no es representante de ventas en NetSuite y la campaña no tiene vendedor de respaldo. Avisa a San Jorge.');
+            }
+            return vendedor.id;
         }
 
         /**
@@ -117,8 +153,22 @@ define(['./lib/SJ.Library.Search', './lib/SJ.Library.Helper', 'N'],
             return {
                 campana: campanaParaLaPagina(campana),
                 articulos: objSearch.getDataArticulos(campana.articulo_ids, campana.lista_precios_id),
-                cotizaciones: objSearch.getDataCotizaciones(campana.almacen_id, true)
+                cotizaciones: objSearch.getDataCotizaciones(campana.id, true),
+                // Para avisar si los registros saldran a nombre del vendedor de respaldo (ADR 0010)
+                vendedor: getVendedor(campana),
+                // El logo del PDF (template/logo.png). La pagina lo pide con la sesion de NetSuite
+                logo: logoUrl()
             };
+        }
+
+        /** La URL del logo del PDF en el File Cabinet, o vacio si no esta. */
+        function logoUrl() {
+            try {
+                return file.load('./template/logo.png').url;
+            } catch (err) {
+                log.audit('logoUrl', 'No se encontro template/logo.png: el PDF sale sin logo');
+                return '';
+            }
         }
 
         /**
@@ -130,7 +180,32 @@ define(['./lib/SJ.Library.Search', './lib/SJ.Library.Helper', 'N'],
         function getCotizaciones(data) {
             let campana = getCampana(data);
 
-            return objSearch.getDataCotizaciones(campana.almacen_id, data.fecha !== 'todas');
+            return objSearch.getDataCotizaciones(campana.id, data.fecha !== 'todas');
+        }
+
+        /**
+         * Obtiene una cotizacion con sus lineas, para verla y volver a compartir su PDF
+         *
+         * Solo una estimacion de la app (su nota) y de la campaña de la vendedora: con otro id
+         * no devuelve nada.
+         *
+         * @param {Object} data - { campana_id, id }
+         * @returns {Object} la cotizacion, como la arma leerEstimacion
+         */
+        function getCotizacion(data) {
+            let campana = getCampana(data);
+            let id = String(data.id || '');
+
+            if (!/^\d+$/.test(id)) errorParaLaPagina('MISSING_PARAMETER', 'Falta la cotizacion.');
+
+            let est = search.lookupFields({ type: search.Type.ESTIMATE, id: id, columns: ['memo', 'custbody_sj_camp_venta_itin'] });
+            let campanaEst = (est.custbody_sj_camp_venta_itin || [])[0];
+
+            if (est.memo !== objSearch.ESTIMATE_MEMO || !campanaEst || String(campanaEst.value) !== String(campana.id)) {
+                errorParaLaPagina('ESTIMATE_NOT_FOUND', 'Esa cotizacion no es de esta campaña.');
+            }
+
+            return leerEstimacion(id);
         }
 
         /**
@@ -428,7 +503,7 @@ define(['./lib/SJ.Library.Search', './lib/SJ.Library.Helper', 'N'],
             if (campana.subcategoria_id) cliente.setValue({ fieldId: 'custentity_sj_subcategoria', value: campana.subcategoria_id });
             cliente.setValue({ fieldId: 'pricelevel', value: campana.lista_precios_id });
             cliente.setValue({ fieldId: 'receivablesaccount', value: campana.cuenta_cobrar_id });
-            cliente.setValue({ fieldId: 'salesrep', value: campana.vendedor_id });
+            cliente.setValue({ fieldId: 'salesrep', value: getVendedorId(campana) });
 
             // De la tablet
             cliente.setValue({ fieldId: 'phone', value: `+51${celular}` });
@@ -497,6 +572,260 @@ define(['./lib/SJ.Library.Search', './lib/SJ.Library.Helper', 'N'],
             }
 
             return objSearch.getDataClientePorDocumento(actual.custentity_pe_document_number);
+        }
+
+        /* ----- Paso 4: crear la estimacion ----- */
+
+        /** Valores fijos de la estimacion (plan.md, seccion 2). */
+        const ESTIMACION_FIJO = {
+            formulario: 236,              // PE Estimacion (el que NetSuite usa por defecto)
+            subsidiaria: 3,               // PANADERIA SAN JORGE S.A.
+            rol_vendedor: -2,             // Equipo de ventas: Representante de ventas
+            impuesto: 6,                  // IGV_PE:S-PE (18 %), el mismo de la App Pedidos API
+            cantidad_maxima: 9999         // Por linea: evita un error de tipeo enorme
+        };
+
+        /** Una fecha de NetSuite como texto (dd/mm/aaaa), como la muestra la pagina. */
+        function fechaTexto(fecha) {
+            return fecha ? format.format({ value: fecha, type: format.Type.DATE }) : '';
+        }
+
+        /** Hoy mas unos dias, como fecha de NetSuite. */
+        function hoyMasDias(dias) {
+            let hoy = format.parse({ value: format.format({ value: new Date(), type: format.Type.DATE }), type: format.Type.DATE });
+            hoy.setDate(hoy.getDate() + Number(dias || 0));
+            return hoy;
+        }
+
+        /**
+         * Crea la estimacion de la cotizacion
+         *
+         * LO QUE VA (plan.md, seccion 2)
+         * - Cabecera: cliente, subsidiaria, nota fija (ADR 0005), campaña en el campo
+         *   "SJ Campaña Venta Itinerante", almacen, departamento y caduca = hoy + dias de vigencia.
+         * - Lineas: articulo, cantidad, nivel de precio de la campaña, almacen y el codigo de
+         *   impuesto IGV. La tarifa, la unidad y el importe los pone NetSuite desde la lista.
+         * - Representante de ventas: el vendedor de la campaña, en la pestana "Equipo de
+         *   ventas" (rol Representante de ventas, principal, 100 %), como las ordenes de venta
+         *   de San Jorge. El campo de la cabecera esta oculto en el formulario: lo llena NetSuite.
+         *
+         * EL SERVIDOR VUELVE A VALIDAR
+         * El cliente tiene que estar activo, los articulos tienen que ser de la campaña y tener
+         * precio en su lista, y las cantidades enteras de 1 a 9999. Lo que se cobra lo decide
+         * NetSuite con la lista de precios, no la pagina.
+         *
+         * @param {Object} data - { campana_id, cliente_id, identificador, lineas: [{ articulo_id, cantidad }] }
+         * @returns {Object} la cotizacion como quedo en NetSuite (ver leerEstimacion)
+         */
+        function crearEstimacion(data) {
+            let campana = getCampana(data);
+            let clienteId = String(data.cliente_id || '');
+
+            if (!/^\d+$/.test(clienteId)) errorParaLaPagina('MISSING_PARAMETER', 'Falta el cliente.');
+
+            let cliente = search.lookupFields({ type: 'customer', id: clienteId, columns: ['isinactive'] });
+            if (cliente.isinactive) errorParaLaPagina('CUSTOMER_INACTIVE', 'El cliente esta inactivo en NetSuite. Vuelve a buscar el documento.');
+
+            // Las lineas: articulos de la campaña con precio, cantidades enteras. Si un articulo
+            // viene dos veces, se suman
+            let conPrecio = {};
+            objSearch.getDataArticulos(campana.articulo_ids, campana.lista_precios_id).forEach((a) => { conPrecio[a.id] = a; });
+
+            // En el orden en que llegan (el de la pantalla). Un objeto con ids numericos se
+            // ordenaria solo por id, por eso va el arreglo aparte
+            let cantidades = {};
+            let articuloIds = [];
+            (Array.isArray(data.lineas) ? data.lineas : []).forEach((linea) => {
+                let articuloId = String(linea && linea.articulo_id || '');
+                let cantidad = Number(linea && linea.cantidad);
+
+                if (!conPrecio[articuloId]) errorParaLaPagina('INVALID_ITEM', 'Un producto ya no esta en la campaña o no tiene precio. Recarga la pagina.');
+                if (!Number.isInteger(cantidad) || cantidad < 1) errorParaLaPagina('INVALID_QUANTITY', 'Las cantidades tienen que ser numeros enteros mayores que cero.');
+
+                if (!cantidades[articuloId]) articuloIds.push(articuloId);
+                cantidades[articuloId] = (cantidades[articuloId] || 0) + cantidad;
+            });
+
+            if (!articuloIds.length) errorParaLaPagina('MISSING_LINES', 'Agrega al menos un producto.');
+            articuloIds.forEach((id) => {
+                if (cantidades[id] > ESTIMACION_FIJO.cantidad_maxima) {
+                    errorParaLaPagina('INVALID_QUANTITY', `La cantidad de ${conPrecio[id].nombre} es demasiado grande. Revisala.`);
+                }
+            });
+
+            /******************/
+
+            // El identificador de la cotizacion: APP-VIT-<usuario>-<8 caracteres al azar>, por
+            // ejemplo APP-VIT-266-3f8a2c14. Mismo formato que el de la PWA (PWA-<vendedor>-...).
+            // <usuario> es siempre quien inicio sesion, aunque la venta vaya al vendedor de
+            // respaldo: asi se sabe quien la genero (ADR 0010).
+            // La pagina genera los 8 caracteres (los primeros de un UUID), uno por cotizacion, y
+            // los reenvia iguales si la vendedora toca "Reintentar"; el usuario lo pone el
+            // servidor. Va en el externalid de la estimacion (campo estandar,
+            // NetSuite no deja repetirlo). Si la conexion se corto despues de guardar, el
+            // reintento encuentra la estimacion ya creada y la devuelve en lugar de crear otra.
+            let azar = String(data.identificador || '').toLowerCase();
+            if (!/^[0-9a-f]{8}$/.test(azar)) {
+                errorParaLaPagina('MISSING_PARAMETER', 'Falta el identificador de la cotizacion. Recarga la pagina.');
+            }
+            let vendedorId = getVendedorId(campana);
+            let identificador = `APP-VIT-${getUsuario().id}-${azar}`;
+
+            let existente = getEstimacionPorIdentificador(identificador);
+            if (existente) {
+                log.audit('crearEstimacion', { id: existente, identificador, ya_existia: true });
+                return leerEstimacion(existente);
+            }
+
+            let estimacion = record.create({
+                type: record.Type.ESTIMATE,
+                defaultValues: { customform: ESTIMACION_FIJO.formulario },
+                isDynamic: true
+            });
+
+            estimacion.setValue('entity', Number(clienteId));
+            estimacion.setValue('externalid', identificador);
+            estimacion.setValue('subsidiary', ESTIMACION_FIJO.subsidiaria);
+            estimacion.setValue('memo', objSearch.ESTIMATE_MEMO);
+            estimacion.setValue('custbody_sj_camp_venta_itin', Number(campana.id));
+            estimacion.setValue('location', Number(campana.almacen_id));
+            estimacion.setValue('department', Number(campana.departamento_id));
+            estimacion.setValue('duedate', hoyMasDias(campana.dias_vigencia));
+
+            // El representante de ventas, en "Equipo de ventas". Puede que NetSuite ya ponga
+            // una linea (el representante del cliente): se reemplaza por el vendedor de la venta
+            {
+                for (let i = estimacion.getLineCount('salesteam') - 1; i >= 0; i--) {
+                    estimacion.removeLine({ sublistId: 'salesteam', line: i });
+                }
+                estimacion.selectNewLine('salesteam');
+                estimacion.setCurrentSublistValue('salesteam', 'employee', Number(vendedorId));
+                estimacion.setCurrentSublistValue('salesteam', 'salesrole', ESTIMACION_FIJO.rol_vendedor);
+                estimacion.setCurrentSublistValue('salesteam', 'isprimary', true);
+                estimacion.setCurrentSublistValue('salesteam', 'contribution', 100);
+                estimacion.commitLine('salesteam');
+            }
+
+            articuloIds.forEach((articuloId) => {
+                estimacion.selectNewLine('item');
+                estimacion.setCurrentSublistValue('item', 'item', Number(articuloId));
+                estimacion.setCurrentSublistValue('item', 'quantity', cantidades[articuloId]);
+                estimacion.setCurrentSublistValue('item', 'price', Number(campana.lista_precios_id));
+                estimacion.setCurrentSublistValue('item', 'location', Number(campana.almacen_id));
+
+                // Al final: poner el articulo o la cantidad hace que NetSuite vuelva a calcular
+                // el codigo de impuesto (igual que en la App Pedidos API)
+                estimacion.setCurrentSublistValue('item', 'taxcode', ESTIMACION_FIJO.impuesto);
+
+                estimacion.commitLine('item');
+            });
+
+            let id;
+            try {
+                id = estimacion.save();
+            } catch (err) {
+                // Dos envios casi al mismo tiempo con el mismo identificador: NetSuite rechaza el
+                // segundo por el externalid repetido. Se devuelve la que ya quedo guardada
+                let yaGuardada = getEstimacionPorIdentificador(identificador);
+                if (yaGuardada) return leerEstimacion(yaGuardada);
+                throw err;
+            }
+
+            log.audit('crearEstimacion', { id, identificador, cliente: clienteId, campana: campana.id, lineas: articuloIds.length });
+
+            return leerEstimacion(id);
+        }
+
+        /**
+         * Busca la estimacion que tiene ese identificador (externalid)
+         *
+         * @param {string} identificador - como APP-VIT-266-3f8a2c14
+         * @returns {string|null} el id interno, o null si no hay
+         */
+        function getEstimacionPorIdentificador(identificador) {
+            let id = null;
+            search.create({
+                type: search.Type.ESTIMATE,
+                filters: [['externalid', 'anyof', identificador], 'AND', ['mainline', 'is', 'T']],
+                columns: ['internalid']
+            }).run().getRange({ start: 0, end: 1 }).forEach((row) => { id = String(row.id); });
+            return id;
+        }
+
+        /**
+         * Lee una estimacion como la necesita la pagina (pantalla de envio y PDF)
+         *
+         * Los importes son los de NetSuite, no los que calculo la pagina.
+         *
+         * @param {string|number} id
+         * El correo, el telefono (contacto) y el vendedor van tal cual estan en NetSuite.
+         *
+         * @returns {Object} { id, numero, fecha, vence, cliente, documento, correo, contacto, vendedor, estado, estado_id,
+         *                     lineas: [{ nombre, cantidad, unidad, precio, total }], subtotal, igv, total }
+         */
+        function leerEstimacion(id) {
+            let est = record.load({ type: record.Type.ESTIMATE, id: id });
+            let r2 = (n) => Math.round(Number(n || 0) * 100) / 100;
+
+            let cliente = search.lookupFields({
+                type: 'customer',
+                id: est.getValue('entity'),
+                columns: ['altname', 'custentity_pe_document_number', 'email', 'phone']
+            });
+
+            // El nombre del articulo como lo muestra la app (displayname), sin el codigo que
+            // trae el texto de la linea ("0101367 GALL. NAVIDENA ...")
+            let ids = [];
+            for (let i = 0; i < est.getLineCount('item'); i++) ids.push(est.getSublistValue('item', 'item', i));
+            let nombres = {};
+            if (ids.length) {
+                search.create({
+                    type: search.Type.ITEM,
+                    filters: [['internalid', 'anyof', ids]],
+                    columns: ['displayname', 'itemid']
+                }).run().each((row) => {
+                    nombres[row.id] = row.getValue('displayname') || row.getValue('itemid');
+                    return true;
+                });
+            }
+
+            let lineas = [];
+            for (let i = 0; i < est.getLineCount('item'); i++) {
+                let cantidad = Number(est.getSublistValue('item', 'quantity', i));
+                let importe = Number(est.getSublistValue('item', 'amount', i));
+                let igv = Number(est.getSublistValue('item', 'tax1amt', i));
+
+                lineas.push({
+                    articulo_id: String(est.getSublistValue('item', 'item', i)),
+                    nombre: nombres[String(est.getSublistValue('item', 'item', i))] || est.getSublistText('item', 'item', i),
+                    cantidad: cantidad,
+                    unidad: est.getSublistText('item', 'units', i) || '',
+                    // Precio unitario con IGV y total de la linea con IGV, como el PDF
+                    precio: r2((importe + igv) / (cantidad || 1)),
+                    total: r2(importe + igv)
+                });
+            }
+
+            let documento = cliente.custentity_pe_document_number || '';
+
+            return {
+                id: String(id),
+                numero: est.getValue('tranid'),
+                fecha: fechaTexto(est.getValue('trandate')),
+                vence: fechaTexto(est.getValue('duedate')),
+                cliente: cliente.altname,
+                documento: documento ? `${documento.length === 8 ? 'DNI' : 'RUC'} ${documento}` : '',
+                correo: cliente.email || '',
+                contacto: cliente.phone || '',
+                // Sin el codigo de empleado ("E-1619 DANIELA ..." -> "DANIELA ..."), para el PDF
+                vendedor: String(est.getText('salesrep') || (est.getLineCount('salesteam') ? est.getSublistText('salesteam', 'employee', 0) : '')).replace(/^E-\S+\s+/, ''),
+                estado: est.getText('entitystatus') || 'Abierta',
+                estado_id: 'open',
+                lineas: lineas,
+                subtotal: r2(est.getValue('subtotal')),
+                igv: r2(est.getValue('taxtotal')),
+                total: r2(est.getValue('total'))
+            };
         }
 
         /**
@@ -582,6 +911,10 @@ define(['./lib/SJ.Library.Search', './lib/SJ.Library.Helper', 'N'],
                             results = getCotizaciones(data);
                             break;
 
+                        case 'getCotizacion':
+                            results = getCotizacion(data);
+                            break;
+
                         case 'buscarCliente':
                             results = buscarCliente(data);
                             break;
@@ -596,6 +929,10 @@ define(['./lib/SJ.Library.Search', './lib/SJ.Library.Helper', 'N'],
 
                         case 'actualizarCliente':
                             results = actualizarCliente(data);
+                            break;
+
+                        case 'crearEstimacion':
+                            results = crearEstimacion(data);
                             break;
 
                         default:

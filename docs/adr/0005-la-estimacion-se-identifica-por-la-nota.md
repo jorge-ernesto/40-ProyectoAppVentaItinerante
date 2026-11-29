@@ -40,11 +40,16 @@ en otro campo.
 
 ## Consecuencias
 
-- El listado de la app filtra por esa nota: muestra todas las estimaciones de
-  la app, de cualquier campaña.
+- **El listado de la app filtra por la campaña y por la nota** (Ernesto,
+  29/11/2026): muestra las estimaciones creadas por la app (nota "Creado desde App
+  Venta Itinerante") en la campaña en la que está la vendedora (campo "SJ Campaña
+  Venta Itinerante" = esa campaña). Ya no filtra por almacén. Antes se pensó
+  mostrar todas las de la app, de cualquier campaña, pero eso fue antes de que
+  existiera el campo. Una estimación hecha fuera de la app a la que se le asigne
+  la campaña a mano no aparece; es un caso que no debe pasar.
 - **Ajuste del 28/11/2026 (Ernesto):** para saber de qué campaña viene cada
-  estimación, se crea el campo "Campaña venta itinerante"
-  (`custbody_sj_campana_venta_itin`), una lista que apunta al registro de la
+  estimación, se crea el campo "SJ Campaña Venta Itinerante"
+  (`custbody_sj_camp_venta_itin`), una lista que apunta al registro de la
   campaña. Se prefirió a poner el nombre de la campaña entre paréntesis en la
   nota, porque guarda el id: si renombran la campaña, las estimaciones siguen
   enlazadas. La nota no cambia: sigue fija en el código, sin paréntesis.
@@ -54,7 +59,7 @@ en otro campo.
 - El cliente no lleva un campo de campaña (Ernesto, 28/11/2026): su campaña
   sale de sus estimaciones. Solo un cliente nuevo que nunca cotizó queda sin
   campaña; se reconoce igual por sus Comentarios.
-- Si alguien cambia la nota de una estimación a mano, deja de aparecer en el
-  listado.
+- Si alguien cambia la nota o la campaña de una estimación a mano, deja de
+  aparecer en el listado.
 - Con la misma idea, el cliente nuevo lleva en Comentarios el mismo texto,
   "Creado desde App Venta Itinerante" (27/11/2026, ADR 0007).

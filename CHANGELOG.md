@@ -5,8 +5,46 @@ Formato según [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 Este proyecto no lleva número de versión. Las entradas van por fecha, la más
 reciente arriba.
 
-**Desde el 28/11/2026 están desplegados y probados en Producción los pasos 1 a
-3** (record, Suitelet, página, buscar cliente y crear o actualizar cliente).
+**Desde el 29/11/2026 están desplegados y probados en Producción los pasos 1 a
+7** (cliente, estimación, PDF, listado, botón atrás y recorrido final). Falta la
+prueba con el rol de la vendedora.
+
+
+## 2026-11-29
+
+### Corregido
+
+- Con el PDF del listado o la vista rápida abiertos, "atrás" solo cierra la ventana.
+- El menú ☰ del celular se cierra solo al elegir una opción.
+- El total del carrito no cuadraba con NetSuite por un céntimo (COT-10: S/ 6,059.99
+  en el carrito, S/ 6,060.00 en NetSuite). Ahora el IGV de cada línea se calcula
+  sobre cantidad × tarifa sin redondear, como NetSuite. Verificado con las 9
+  estimaciones de prueba. 1 panetón de S/ 120.00 ya no sale S/ 119.99.
+
+### Cambiado
+
+- Mockups al día con todo lo definido (29/11):
+  - `mockup-app-venta-itinerante.html` ahora es la página real de la app con NetSuite
+    simulado (datos de ejemplo, sin conectarse). Mantiene la barra MOCKUP, "Ver como la
+    vendedora", los ejemplos, "Qué se guarda" y "Simular escenarios", que suma: quién usa
+    la app (representante o no), vendedor de respaldo, cliente inactivo y sin conexión.
+  - Record: "Vendedor de respaldo", los 4 usuarios, formulario e ID externo en lo fijo.
+  - Estimación: número COT-, formulario 236, campo de la campaña, equipo de ventas
+    (ADR 0010) e ID externo `APP-VIT-…` (ADR 0011).
+  - Cliente: el representante de ventas según ADR 0010.
+  - `mockup-tarjeta-producto.html` pasa a llamarse `mockup-carrito.html` (muestra el
+    paso 2 completo); la lupa en SVG azul, como en la app.
+- README, `spec.md`, `plan.md`, `tasks.md`, `CLAUDE.md` (estado) y los ADR 0001, 0007,
+  0010 y 0011 revisados con lo acordado. En el mockup del cliente, el PE Código
+  recaudador y la exención del PST ya figuran como comprobados.
+- El buscador del listado también busca por número de cotización.
+- ADR 0010: el vendedor de la estimación y del cliente nuevo es quien usa la app,
+  si es representante de ventas; si no, el "Vendedor de respaldo" de la campaña.
+  El campo "Vendedor asignado" (`custrecord_sj_cvi_vendedor`) pasa a "Vendedor de
+  respaldo" (`custrecord_sj_cvi_vendedor_respaldo`), no obligatorio. El antiguo
+  se elimina en NetSuite.
+- ADR 0011: el `externalid` de la estimación es `APP-VIT-<usuario>-<8 caracteres al azar>`,
+  como en la PWA. "Reintentar" no duplica la cotización (probado con COT-8).
 
 
 ## 2026-11-28

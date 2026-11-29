@@ -35,7 +35,7 @@ patrón de "Configuración App Pedidos por Vendedor" (`customrecord_sj_conf_app_
 
 - **Va en el record lo que San Jorge puede querer cambiar** sin llamar a
   nadie: almacén, departamento, lista de precios, días de vigencia,
-  vendedor asignado, categoría y subcategoría del cliente, cuenta por
+  vendedor de respaldo (ADR 0010), categoría y subcategoría del cliente, cuenta por
   cobrar, artículos y usuarios.
 - **Va fijo en el código lo que nunca cambia:** subsidiaria, moneda, país,
   impuesto y el resto (ver `plan.md`).

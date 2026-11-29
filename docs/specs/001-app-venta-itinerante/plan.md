@@ -23,7 +23,7 @@ Los IDs de los campos están en la sección 5.2.
 | Departamento | Lista: Departamento | Estimación: `department`, cabecera | 235 `Comercial : Moderno` (reunión del 27/11/2026) |
 | Vigencia de la cotización (días) | Número | Estimación: `duedate` = hoy + días | 15 (reunión del 27/11/2026) |
 | Lista de precios | Lista: Nivel de precio | Precio en la tablet; estimación: `price` de cada línea; cliente nuevo: `pricelevel` | 14 Itinerante |
-| Vendedor asignado | Lista: Empleado | Representante de ventas de la estimación y del cliente nuevo | E-1619 Daniela Saenz |
+| Vendedor de respaldo | Lista: Empleado | Solo si quien usa la app no es representante de ventas: va de vendedor en la estimación y el cliente nuevo (ADR 0010) | E-1619 Daniela Saenz |
 | Categoría | Lista: Categoría de cliente | Cliente nuevo: `category` | 15 INSTITUCIONALES (confirmada) |
 | Subcategoría | Lista: SJ - Subcategoria | Cliente nuevo: `custentity_sj_subcategoria` | 42 ITINERANTE (creada el 27/11/2026, ligada a la categoría 15) |
 | Cuenta por cobrar | Lista: Cuenta | Cliente nuevo: `receivablesaccount` | 11747 (1213101 Lima) |
@@ -42,7 +42,7 @@ el usuario que entró está en "Usuarios":
 
 **Subfichas del formulario** (28/11/2026). Los campos se agrupan según dónde
 los usa la app: "App", "Estimación", "Cliente" y "Estimación y cliente" (ver
-`spec.md` y la sección 5.2). Lista de precios y Vendedor asignado van en
+`spec.md` y la sección 5.2). Lista de precios y Vendedor de respaldo van en
 "Estimación y cliente" porque son los únicos que se usan en los dos: en la
 estimación (nivel de precio de cada línea y equipo de ventas) y en el cliente
 nuevo (`pricelevel` y `salesrep`).
@@ -52,9 +52,12 @@ precios, vendedor, categoría, subcategoría y cuenta por cobrar se quedan como
 están; solo se le puede cambiar Teléfono y Correo (sección 3). El precio
 Itinerante igual se cobra porque va en las líneas de la estimación.
 
-**"Vendedor asignado" no es lo mismo que "Usuarios".** El primero es
-a quién se le atribuye la venta en NetSuite; los segundos, quienes usan la
-app. En la primera campaña es la misma persona.
+**El vendedor es quien usa la app (ADR 0010).** "Usuarios" son quienes pueden
+entrar. Si el que genera la cotización es representante de ventas en NetSuite,
+la estimación y el cliente nuevo salen a su nombre; si no (un supervisor, o
+quien prueba), salen a nombre del "Vendedor de respaldo". Antes este campo se
+llamaba "Vendedor asignado" (`custrecord_sj_cvi_vendedor`) y era el vendedor de
+todas las ventas: con varias vendedoras, todas salían a nombre de una.
 
 **El token de apiperu.dev** va en el registro (ADR 0001 y 0004).
 
@@ -74,11 +77,13 @@ Revisado en el formulario de estimación de Producción (26/11/2026).
 | Fecha | `trandate` | Hoy | NetSuite |
 | Caduca | `duedate` | Hoy + días de vigencia | Ficha |
 | Nota | `memo` | `Creado desde App Venta Itinerante` (ADR 0005) | Fijo |
-| Campaña venta itinerante | `custbody_sj_campana_venta_itin` (campo nuevo, lista del record de la campaña) | La campaña en la que está la vendedora (ADR 0005, 28/11/2026) | Tablet |
+| SJ Campaña Venta Itinerante | `custbody_sj_camp_venta_itin` (campo nuevo, lista del record de la campaña) | La campaña en la que está la vendedora (ADR 0005, 28/11/2026) | Tablet |
 | Subsidiaria | `subsidiary` | 3 PANADERIA SAN JORGE S.A. | Fijo |
 | Ubicación | `location` | Almacén de salida. **Obligatorio** | Ficha |
 | Departamento | `department` | Departamento. **Obligatorio** | Ficha |
-| Representante de ventas | Pestaña "Equipo de ventas" | Vendedor asignado | Ficha |
+| Representante de ventas | Pestaña "Equipo de ventas" | Quien usa la app, o el Vendedor de respaldo (ADR 0010) | Usuario / Ficha |
+| Formulario | `customform` | 236 PE Estimación (como la App Pedidos usa el 225 de la OV) | Fijo |
+| ID externo | `externalid` | `APP-VIT-<quien usa la app>-<8 caracteres>` (ADR 0011) | Fijo / Tablet |
 | Línea: artículo | `item` | El elegido | Tablet |
 | Línea: cantidad | `quantity` | La elegida | Tablet |
 | Línea: nivel de precio | `price` | Lista de precios | Ficha |
@@ -87,17 +92,36 @@ Revisado en el formulario de estimación de Producción (26/11/2026).
 | Línea: unidad, tarifa, importe, departamento | | Los pone NetSuite desde el artículo y la lista de precios | NetSuite |
 | Número, estado, probabilidad, totales | | | NetSuite |
 
+- **Número de la estimación** (29/11/2026): lo pone NetSuite con el prefijo **"COT-"**,
+  configurado por Ernesto en Configuración → Empresa → Números generados
+  automáticamente → Números de documento → Cotización (sin mínimo de dígitos, igual que
+  "OV-" en la orden de venta). La primera con prefijo fue COT-5; la app y el PDF lo
+  muestran tal cual.
 - El departamento de cada línea no se toca: NetSuite pone el del artículo
-  ("Negocio").
+  ("Negocio"). San Jorge lo revisa en sus pruebas e indica si así está bien.
 - El representante de ventas no está en la cabecera del formulario: está en la
-  pestaña "Equipo de ventas". Cómo se llena desde el código se comprueba con
-  la primera estimación de prueba (`tasks.md`).
+  pestaña "Equipo de ventas". El código quita la línea que NetSuite pone sola y deja
+  una: el vendedor (ADR 0010), rol representante de ventas, principal y 100 %. El
+  campo `salesrep` de la cabecera lo llena NetSuite desde esa línea (comprobado con
+  las estimaciones de prueba del 29/11/2026).
+- La dirección de facturación y envío la pone NetSuite: la predeterminada del
+  cliente. El cliente nuevo de la app tiene una sola, marcada como las dos.
+- La primera transacción de un cliente le pone a NetSuite su "Fecha de inicio"
+  (pestaña Finanzas). La app no lo toca.
 - La estimación no reserva stock. El stock se compromete en la orden de venta.
-- **Campaña venta itinerante** (Ernesto, 28/11/2026): campo de cuerpo de
+- **SJ Campaña Venta Itinerante** (Ernesto, 28/11/2026): campo de cuerpo de
   transacción de venta que apunta al registro de la campaña. Guarda el id, así que
-  sigue enlazado aunque renombren la campaña. Va en la pestaña principal, solo
-  lectura. Se comprueba en el paso 4 que NetSuite lo copie a la orden de venta al
-  convertir la estimación.
+  sigue enlazado aunque renombren la campaña. Etiqueta "SJ Campaña Venta
+  Itinerante", igual que el nombre del registro. Es editable (Normal), para poder
+  asignarlo a mano si hace falta, y va en Principal (`<subtab>TRANSACTIONMAIN`, como
+  los campos del TMS): así el formulario 236 lo muestra solo, en el grupo
+  Clasificación (probado el 29/11/2026, estimación N.° 2).
+- Al convertir la estimación en orden de venta, NetSuite copia los campos de cuerpo
+  que existen en las dos (este se aplica a todas las ventas). No se prueba: la
+  conversión ya no es parte de la app (Ernesto, 29/11/2026).
+- **El nombre del artículo sale tal cual está en NetSuite**, también en el PDF,
+  aunque tenga espacios dobles ("PANETON CASITA X  6  X 900 GR"): así San Jorge ve
+  el error y lo corrige en el artículo (Ernesto, 29/11/2026).
 
 
 ## 3. El cliente nuevo
@@ -202,9 +226,9 @@ Departamento, Provincia y Distrito de venta (272 de 749), artículo de
 impuesto, límite de crédito, celular y SJ - Registro de
 empleado.
 
-Al guardar aparecen además el PE Código recaudador y la Exención del PST, que
-tienen los 749 clientes y no están llenos en el formulario nuevo: se
-comprueba al crear el primer cliente (`tasks.md`).
+Al guardar aparece además el PE Código recaudador (comprobado el 28/11/2026). La
+Exención del PST es un impuesto de Canadá: NetSuite la pone sola y no aplica en
+Perú; la app no la toca.
 
 Antes de crear se busca el documento en NetSuite, para no duplicar clientes.
 
@@ -336,6 +360,41 @@ ni se crea nada. La app muestra sus datos y solo puede cambiar dos campos:
   y ningún cliente los tiene) y casi no hay contactos (17 en toda la cuenta).
 
 
+## 3b. El PDF y el envío por WhatsApp (decidido el 29/11/2026)
+
+**Diseño:** la plantilla de San Jorge (`0 NOTAS/5 Plantilla PDF.jpeg`), no la de la
+PWA. Mockup aprobado: `cotizacion-2-mockup.pdf`, generado con el mismo código.
+
+- Cabecera con el logo (`template/logo.png`, el de la PWA) y "COTIZACIÓN N.°".
+- Datos del cliente: Cliente, RUC o DNI, Correo, Fecha, **Contacto** (el teléfono
+  del cliente) y **Vigencia: "Hasta el dd/mm/aaaa"** (la fecha Caduca).
+- Detalle: Ítem, Producto / Descripción, **Unidad** y **Cantidad** (en lugar de
+  "Presentación" y "Planchas", ADR 0006), Precio unit. y Total con IGV. Solo las
+  filas cotizadas, sin filas vacías.
+- Subtotal, IGV (18 %) y TOTAL en la barra roja; las tres condiciones comerciales.
+- Pie: el vendedor | Área Comercial | Panadería San Jorge.
+
+**Todo sale tal cual está en NetSuite** (Ernesto): los datos los devuelve
+`leerEstimacion` después de guardar, no los calcula la tablet.
+
+- El nombre del artículo, aunque tenga espacios dobles: así San Jorge lo ve y lo corrige.
+- El vendedor con su nombre completo, como está en el empleado ("DANIELA VALERIA
+  SAENZ PERALTA"); no se corta a nombre y apellido.
+- El correo que tenga el cliente, aunque sea genérico.
+
+**Cómo se envía** (igual que la PWA, `js/ui/pedido-detalle.js`):
+
+- **Abrir chat:** abre `wa.me` con el teléfono del cliente y un saludo con el número,
+  el total y la vigencia. En la laptop abre WhatsApp Web.
+- **Compartir PDF:** el menú de compartir del dispositivo (`navigator.share` con el
+  archivo), donde está WhatsApp. Si el dispositivo no puede compartir archivos (casi
+  siempre en una laptop), se descarga el PDF y se avisa.
+- **Descargar PDF:** guarda el archivo `Cotizacion-<número>-<cliente>.pdf`.
+- **Ver PDF:** abre el PDF en una pestaña nueva, sin descargarlo, con el visor del
+  dispositivo (como "Ver" en la PWA). El cuadro de la derecha es una vista previa
+  en HTML del mockup de la app y se queda así (Ernesto, 29/11/2026).
+- jsPDF 2.5.2 se carga por CDN, como Bootstrap.
+
 ## 4. Los precios
 
 Un solo precio por artículo, el de la lista de precios del registro (ADR 0003).
@@ -357,7 +416,20 @@ Probada en Producción el 26/11/2026: el artículo 0105016 da 96.61016949, que
 con IGV es S/ 114.00 la caja.
 
 La tablet muestra el precio con IGV. El total que vale es el que calcula
-NetSuite al guardar la estimación.
+NetSuite al guardar la estimación, y el carrito lo calcula igual: por línea,
+importe = cantidad × tarifa y IGV = cantidad × tarifa × 0.18 (sobre la tarifa
+**sin redondear**), cada uno redondeado a 2 decimales, y el total es la suma.
+Verificado el 29/11/2026 con las 9 estimaciones de prueba (2 a COT-10): coincide
+línea por línea. Antes el carrito sacaba el IGV del importe ya redondeado: 1
+panetón de S/ 120.00 salía S/ 119.99 y COT-10 S/ 6,059.99, cuando NetSuite
+guardó S/ 120.00 y S/ 6,060.00. Con esto queda resuelto el pendiente del
+redondeo de S/ 119.99.
+
+También se comparó con 6 cotizaciones armadas en el formulario de NetSuite **sin
+guardar** (los 8 productos con cantidades impares, solo galletas, 9999 cajas,
+mezclas grandes): el carrito da el mismo subtotal, IGV y total en todas. Con el
+cálculo anterior, una de ellas salía 2 céntimos abajo (S/ 5,207.48 en vez de
+S/ 5,207.50).
 
 
 ## 5. Plan de código
@@ -426,7 +498,7 @@ Producción el 28/11/2026, después del primer despliegue):
 | Departamento | `custrecord_sj_cvi_departamento` | Lista: Departamento | Estimación |
 | Vigencia de la cotización (días) | `custrecord_sj_cvi_dias_vigencia` | Entero | Estimación |
 | Lista de precios | `custrecord_sj_cvi_lista_precios` | Lista: Nivel de precio | Estimación y cliente |
-| Vendedor asignado | `custrecord_sj_cvi_vendedor` | Lista: Empleado | Estimación y cliente |
+| Vendedor de respaldo | `custrecord_sj_cvi_vendedor_respaldo` | Lista: Empleado | Estimación y cliente |
 | Categoría | `custrecord_sj_cvi_categoria` | Lista: Categoría de cliente | Cliente |
 | Subcategoría | `custrecord_sj_cvi_subcategoria` | Lista: SJ - Subcategoria | Cliente |
 | Cuenta por cobrar | `custrecord_sj_cvi_cuenta_cobrar` | Lista: Cuenta | Cliente |
@@ -448,15 +520,15 @@ El token nunca viaja a la tablet: solo lo lee el Suitelet.
 
 | Método | Recibe | Hace y devuelve |
 |---|---|---|
-| `getCampanas` | | Las campañas activas y vigentes hoy donde está el usuario |
-| `getInicio` | `campana_id` | Datos de la campaña (sin token), los artículos con precio, unidad e imagen, y las cotizaciones de hoy |
+| `getCampanas` | | El usuario y las campañas activas y vigentes hoy donde está |
+| `getInicio` | `campana_id` | Datos de la campaña (sin token), los artículos con precio, unidad e imagen, las cotizaciones de hoy, el vendedor (`{ id, nombre, respaldo }`, para el aviso amarillo, ADR 0010) y la URL del logo |
 | `getUbigeos` | | La lista PE Ubigeo (id, código, nombre). Se pide una vez, al necesitar el distrito |
 | `buscarCliente` | `campana_id`, `documento` | Busca en NetSuite (activo, o si no, inactivo: `cliente.inactivo`). Si no está, consulta apiperu.dev y devuelve nombre, dirección, ubigeo, estado y condición |
-| `crearCliente` | `campana_id` y los datos de la pantalla | Crea el cliente y su dirección (sección 3). Vuelve a buscar el documento antes, para no duplicar |
+| `crearCliente` | `campana_id` y los datos de la pantalla | Crea el cliente y su dirección (sección 3), con el vendedor de ADR 0010. Vuelve a buscar el documento antes, para no duplicar |
 | `actualizarCliente` | `cliente_id`, `celular`, `correo`, `reactivar` | Cambia solo Teléfono y Correo electrónico; con `reactivar`, también desmarca Inactivo (ADR 0009) |
-| `crearEstimacion` | `campana_id`, `cliente_id`, `lineas` (artículo y cantidad) | Crea la estimación (sección 2) y devuelve número, líneas y totales como quedaron en NetSuite |
-| `getCotizaciones` | `campana_id`, `fecha` (hoy o todas) | Las estimaciones con la nota de la app |
-| `getCotizacion` | `id` | Una estimación con sus líneas, para volver a generar el PDF |
+| `crearEstimacion` | `campana_id`, `cliente_id`, `identificador` (8 caracteres), `lineas` (artículo y cantidad) | Si ya hay una con ese `externalid`, la devuelve (ADR 0011). Si no, crea la estimación (sección 2) y devuelve número, líneas y totales como quedaron en NetSuite |
+| `getCotizaciones` | `campana_id`, `fecha` (hoy o todas) | Las estimaciones de esa campaña (campo "SJ Campaña Venta Itinerante") con la nota de la app (ADR 0005, 29/11/2026) |
+| `getCotizacion` | `campana_id`, `id` | Una estimación con sus líneas, para volver a generar el PDF. Solo si es de la app y de esa campaña |
 
 El servidor valida todo otra vez: usuario en la campaña, artículos de la
 campaña, cantidades, RUC bloqueado y correo obligatorio. El precio nunca llega
@@ -464,8 +536,11 @@ desde la tablet: lo pone NetSuite con el nivel de precio.
 
 ### 5.4 La página
 
-- El mockup, quitando lo marcado MOCKUP (barra, ejemplos, simulación y "Qué
-  se guarda") y cambiando los datos de ejemplo por llamadas al Suitelet.
+- Se hizo desde el mockup, quitando lo marcado MOCKUP (barra, ejemplos, simulación y
+  "Qué se guarda") y cambiando los datos de ejemplo por llamadas al Suitelet. Desde el
+  29/11/2026 es al revés: `docs/diseno/mockup-app-venta-itinerante.html` es esta página
+  con NetSuite simulado (datos de ejemplo, sin conectarse) y los bloques "SOLO MOCKUP",
+  así que se ve y funciona igual que la app.
 - El PDF lo arma jsPDF adaptando `js/datos/pedido-pdf.js` de la PWA, con los
   datos que devuelve `crearEstimacion`. En la cabecera va el logo de San
   Jorge, copiado de la PWA (`pwa-sanjorge/icons/logo.png`, 320 x 255 px).
@@ -476,10 +551,55 @@ desde la tablet: lo pone NetSuite con el nivel de precio.
   ningún campo.
 - Botón atrás: cada paso se anota en el historial del navegador, así "atrás"
   vuelve al paso anterior. Con un pedido en curso, avisa antes de salir.
+  Cómo quedó (29/11/2026): "atrás" vuelve a la pantalla anterior (Cotización → Cliente,
+  Cliente → documento; el listado también se anota). Después de crear la estimación,
+  "atrás" desde el envío empieza una venta nueva: no vuelve al carrito, para no generar
+  otra estimación igual. Un cliente nuevo ya creado vuelve como cliente existente. Con un
+  cliente elegido o productos en el carrito y sin estimación, el navegador pregunta antes de
+  cerrar, recargar o salir.
+  Recorrido completo (29/11/2026, tablet horizontal y vertical, y celular). Se corrigió:
+  - Con una ventana abierta (el PDF del listado o la vista rápida), "atrás" solo la cierra y
+    deja la pantalla de abajo; antes la cerraba y además volvía a la venta (Ernesto).
+  - El menú ☰ del celular se cierra solo al elegir una opción, como la PWA.
+  - El buscador del listado también busca por número (COT-8): "Número, cliente o documento".
+  - El total del carrito no cuadraba con NetSuite por un céntimo (sección 4).
+  La apariencia se deja como está (Ernesto): en la tablet horizontal la segunda fila de
+  productos queda cortada (con 1024 × 697 visibles) y el aviso amarillo del vendedor de
+  respaldo ocupa espacio. "Compartir PDF" abre el menú de compartir del dispositivo (en
+  Windows también); falta probarlo en el celular (opcional). Falta probar con el rol de
+  Daniela (SJ - Vendedor), el lunes 30/11: que entre, que no vea el aviso amarillo y que
+  la cotización salga a su nombre (`APP-VIT-80973-…`).
 - Si falla la conexión o vence la sesión: aviso rojo con el botón
   "Reintentar", sin perder el cliente ni el carrito.
-- La imagen de cada artículo es la URL del archivo de "Item Display Image".
-  Sin imagen, el recuadro "Sin imagen".
+  Probado el 29/11/2026 simulando el error: sin conexión sale el mensaje del navegador
+  ("Failed to fetch") y se deja así (Ernesto); con la sesión vencida, "NetSuite no devolvió
+  datos…". **"Reintentar" no duplica la estimación:** cada cotización lleva un identificador
+  `APP-VIT-<usuario>-<8 caracteres al azar>` (ej. `APP-VIT-266-3f8a2c14`), el mismo formato
+  que la PWA (`PWA-<vendedor>-…`). La página genera los 8 caracteres (los primeros de
+  `crypto.randomUUID()`), el servidor pone a quien inició sesión (ADR 0010 y 0011), y va al `externalid`
+  de la estimación. No se muestra en pantalla: la vendedora usa el número COT-. Si el reintento trae un identificador que ya existe, el
+  servidor devuelve esa estimación en vez de crear otra. Si la vendedora cambia el carrito,
+  es otra cotización y lleva otro identificador.
+- La imagen de cada artículo es la URL del archivo de "Item Display Image". Sin imagen,
+  el recuadro "Sin imagen".
+  Probado el 29/11/2026 con 0105099 PANETON CASITA POESSIA: Ernesto subió la foto al
+  campo (pestaña Web Store, con "+"); NetSuite marca el archivo "Disponible sin iniciar
+  sesión" por defecto, así que también la ve la vendedora. Faltan los otros 7 artículos:
+  los sube San Jorge. Imagen de ejemplo, de la web
+  de San Jorge (por si se necesita otra vez):
+  https://sanjorge.com.pe/wp-content/uploads/2022/09/PanetonPoessiaSanJorge.jpg
+- **Tarjeta de producto** (Ernesto, 29/11/2026): la versión **B, "Foto entera"**, de
+  `docs/diseno/mockup-carrito.html`. Foto entera en fondo blanco 4:3, sin
+  margen gris y con esquinas redondeadas; fila [−] cantidad [+] con el "+" rojo ancho
+  (agregar es la acción principal). Tocar la foto abre la vista rápida (foto grande,
+  precio y − / + Agregar). Al agregar: borde rojo, burbuja con la cantidad que da un
+  salto y destello en el total. En la laptop, zoom suave al pasar el mouse. Sin foto:
+  "Sin imagen" en blanco. Se descartaron la A (como estaba) y la C (foto que llena el
+  recuadro y puede recortarse).
+  **Mejoras (versión D del mockup, 29/11/2026):** nombre en 3 líneas (se lee la
+  presentación); tocar la foto o el nombre abre la vista rápida, también sin foto; la
+  cantidad es una casilla con borde para escribir cantidades grandes; el destello pinta
+  toda la fila del total ("Total" y el monto).
 
 ### 5.5 Orden de trabajo
 
@@ -497,7 +617,7 @@ Cada paso termina con un despliegue de Ernesto y una prueba en Producción.
 
 | # | Qué se construye | Qué se prueba |
 |---|---|---|
-| 4 | `crearEstimacion` | Primera estimación: total igual al de la tablet, equipo de ventas, departamento de la línea. Convertirla en orden de venta |
+| 4 | `crearEstimacion` | Primera estimación: total igual al de la tablet, equipo de ventas, departamento de la línea (la conversión a orden de venta quedó fuera) |
 | 5 | PDF, "Abrir chat" y "Compartir PDF" | En la tablet real, con WhatsApp |
 | 6 | `getCotizaciones`, `getCotizacion` y el listado | Ver y volver a compartir una cotización |
 | 7 | Botón atrás, errores y repaso final | Recorrido completo en tablet horizontal y vertical. Dejar inactivos o borrar los registros de prueba |
